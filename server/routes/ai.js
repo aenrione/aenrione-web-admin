@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { execFile } = require('child_process');
 const db = require('../db');
+const OpenAI = require('openai');
 
 const OPENCLAW_BIN = '/home/linuxbrew/.linuxbrew/bin/openclaw';
 
@@ -103,6 +104,48 @@ router.post('/inline-ai', async (req, res) => {
     res.json({ text: responseText });
   } catch (err) {
     console.error('Inline AI error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/generate-image
+router.post('/generate-image', async (req, res) => {
+  try {
+    const { slug, custom_prompt } = req.body;
+    if (!slug) return res.status(400).json({ error: 'slug required' });
+
+    const draft = db.getOne(slug);
+    if (!draft) return res.status(404).json({ error: 'Draft not found' });
+
+    let prompt;
+    if (custom_prompt && custom_prompt.trim()) {
+      prompt = custom_prompt.trim();
+    } else {
+      const title = draft.title_en || draft.title_es || 'Blog post';
+      const description = draft.description || '';
+      const content = (draft.content_en || draft.content_es || '').slice(0, 500);
+      const contentHint = content ? ` Content excerpt: ${content}` : '';
+      prompt = `Blog post cover image for: ${title}. ${description}.${contentHint} Style: modern, minimal, tech-focused, suitable for a developer blog.`;
+    }
+
+    if (!process.env.OPENAI_API_KEY) {
+      return res.status(500).json({ error: 'OPENAI_API_KEY not configured in .env' });
+    }
+
+    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+    const response = await openai.images.generate({
+      model: 'dall-e-3',
+      prompt,
+      n: 1,
+      size: '1792x1024',
+      quality: 'standard',
+    });
+
+    const url = response.data[0].url;
+    res.json({ url, prompt_used: prompt });
+  } catch (err) {
+    console.error('Image gen error:', err);
     res.status(500).json({ error: err.message });
   }
 });

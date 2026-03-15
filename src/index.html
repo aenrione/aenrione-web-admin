@@ -458,46 +458,99 @@
               <textarea x-model="editForm.description" @input="scheduleAutosave()" rows="2"
                 class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none"></textarea>
             </div>
+            <!-- Feature 4: Tag Chips -->
             <div>
-              <label class="text-xs font-medium text-gray-600 mb-1 block">Tags (comma-separated)</label>
-              <input x-model="editForm.tags_str" @input="scheduleAutosave()" type="text" placeholder="rails, react, ruby"
-                class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+              <label class="text-xs font-medium text-gray-600 mb-1 block">Tags <span class="text-gray-400 font-normal">(max 10)</span></label>
+              <div class="chip-input border border-gray-200 rounded-lg px-2 py-1.5 focus-within:ring-2 focus-within:ring-blue-300 bg-white flex flex-wrap gap-1 min-h-[38px] items-center">
+                <template x-for="tag in (editForm.tags || [])" :key="tag">
+                  <span class="chip">
+                    <span x-text="tag"></span>
+                    <button type="button" @click="removeTag(tag)" class="chip-remove">&times;</button>
+                  </span>
+                </template>
+                <input
+                  type="text"
+                  x-model="tagInput"
+                  @keydown="onTagKeydown($event)"
+                  @blur="tagInput && addTag()"
+                  placeholder="Add tag…"
+                  :disabled="editForm.tags && editForm.tags.length >= 10"
+                  class="chip-text-input text-sm outline-none bg-transparent flex-1 min-w-20 py-0.5 px-1">
+              </div>
+              <p class="text-xs text-gray-400 mt-0.5" x-show="editForm.tags && editForm.tags.length >= 10">Max 10 tags reached</p>
             </div>
           </div>
 
-          <!-- Language tabs -->
-          <div class="flex gap-3 text-sm">
-            <button @click="editLang='en'" :class="editLang==='en'?'border-b-2 border-blue-600 text-blue-700 font-medium':'text-gray-500'" class="pb-1">
-              English <span class="text-xs text-gray-400 ml-1" x-text="wordCount(editForm.content_en) + 'w'"></span>
-            </button>
-            <button @click="editLang='es'" :class="editLang==='es'?'border-b-2 border-blue-600 text-blue-700 font-medium':'text-gray-500'" class="pb-1">
-              Español <span class="text-xs text-gray-400 ml-1" x-text="wordCount(editForm.content_es) + 'w'"></span>
-            </button>
+          <!-- Language tabs + Feature 5: Preview Mode Toggle -->
+          <div class="flex items-center justify-between">
+            <div class="flex gap-3 text-sm">
+              <button @click="editLang='en'" :class="editLang==='en'?'border-b-2 border-blue-600 text-blue-700 font-medium':'text-gray-500'" class="pb-1">
+                English <span class="text-xs text-gray-400 ml-1" x-text="wordCount(editForm.content_en) + 'w'"></span>
+              </button>
+              <button @click="editLang='es'" :class="editLang==='es'?'border-b-2 border-blue-600 text-blue-700 font-medium':'text-gray-500'" class="pb-1">
+                Español <span class="text-xs text-gray-400 ml-1" x-text="wordCount(editForm.content_es) + 'w'"></span>
+              </button>
+            </div>
+            <!-- Preview mode toggle -->
+            <div class="flex gap-0.5 bg-gray-100 rounded-lg p-0.5">
+              <button @click="setPreviewMode('write')"
+                :class="previewMode==='write' ? 'bg-white shadow text-gray-800' : 'text-gray-500 hover:text-gray-700'"
+                class="px-2.5 py-1 rounded-md text-xs font-medium transition-all" title="Write only">✏️ Write</button>
+              <button @click="setPreviewMode('split')"
+                :class="previewMode==='split' ? 'bg-white shadow text-gray-800' : 'text-gray-500 hover:text-gray-700'"
+                class="px-2.5 py-1 rounded-md text-xs font-medium transition-all" title="Split view">⬜ Split</button>
+              <button @click="setPreviewMode('preview')"
+                :class="previewMode==='preview' ? 'bg-white shadow text-gray-800' : 'text-gray-500 hover:text-gray-700'"
+                class="px-2.5 py-1 rounded-md text-xs font-medium transition-all" title="Preview only">👁️ Preview</button>
+            </div>
           </div>
 
-          <div x-show="editLang==='en'" class="split-editor border border-gray-200 rounded-xl overflow-hidden">
-            <textarea x-model="editForm.content_en"
+          <!-- Feature 2: Markdown Toolbar -->
+          <div class="md-toolbar">
+            <button type="button" @click="mdInsert('h1', editLang)" title="Heading 1">H1</button>
+            <button type="button" @click="mdInsert('h2', editLang)" title="Heading 2">H2</button>
+            <button type="button" @click="mdInsert('h3', editLang)" title="Heading 3">H3</button>
+            <span class="md-toolbar-sep"></span>
+            <button type="button" @click="mdInsert('bold', editLang)" title="Bold (Ctrl+B)"><strong>B</strong></button>
+            <button type="button" @click="mdInsert('italic', editLang)" title="Italic (Ctrl+I)"><em>I</em></button>
+            <span class="md-toolbar-sep"></span>
+            <button type="button" @click="mdInsert('link', editLang)" title="Link (Ctrl+K)">🔗 Link</button>
+            <button type="button" @click="mdInsert('image', editLang)" title="Image">🖼️ Image</button>
+            <span class="md-toolbar-sep"></span>
+            <button type="button" @click="mdInsert('code', editLang)" title="Code">` Code</button>
+            <button type="button" @click="mdInsert('quote', editLang)" title="Blockquote">" Quote</button>
+            <span class="md-toolbar-sep"></span>
+            <button type="button" @click="mdInsert('bullet', editLang)" title="Bullet list">• List</button>
+            <button type="button" @click="mdInsert('ordered', editLang)" title="Numbered list">1. List</button>
+          </div>
+
+          <div x-show="editLang==='en'" class="split-editor border border-gray-200 rounded-xl overflow-hidden" :class="editorClass('en')">
+            <textarea x-ref="editorEN"
+              x-model="editForm.content_en"
               @input="updatePreview('en'); scheduleAutosave()"
               @mouseup="onEditorMouseUp($event, 'en')"
               @paste="handleEditorPaste($event, 'en')"
               @drop.prevent="handleEditorDrop($event, 'en')"
+              @keydown="onEditorKeydown($event, 'en')"
               placeholder="Write your English post in Markdown..."
               class="font-mono"></textarea>
-            <div class="split-preview prose text-sm" x-html="previewEN"></div>
+            <div class="split-preview prose text-sm" x-show="previewMode !== 'write'" x-html="previewEN"></div>
           </div>
 
-          <div x-show="editLang==='es'" class="split-editor border border-gray-200 rounded-xl overflow-hidden">
-            <textarea x-model="editForm.content_es"
+          <div x-show="editLang==='es'" class="split-editor border border-gray-200 rounded-xl overflow-hidden" :class="editorClass('es')">
+            <textarea x-ref="editorES"
+              x-model="editForm.content_es"
               @input="updatePreview('es'); scheduleAutosave()"
               @mouseup="onEditorMouseUp($event, 'es')"
               @paste="handleEditorPaste($event, 'es')"
               @drop.prevent="handleEditorDrop($event, 'es')"
+              @keydown="onEditorKeydown($event, 'es')"
               placeholder="Escribe tu post en Español en Markdown..."
               class="font-mono"></textarea>
-            <div class="split-preview prose text-sm" x-html="previewES"></div>
+            <div class="split-preview prose text-sm" x-show="previewMode !== 'write'" x-html="previewES"></div>
           </div>
 
-          <!-- Featured image -->
+          <!-- Featured image + AI Gen (Feature 1) -->
           <div class="flex items-center gap-3">
             <div class="flex-1">
               <label class="text-xs font-medium text-gray-600 mb-1 block">Featured Image</label>
@@ -508,52 +561,150 @@
               Upload
               <input type="file" accept="image/*" class="hidden" @change="handleDraftImageUpload($event)">
             </label>
+            <button @click="openImageGen()"
+              class="mt-5 px-3 py-2 bg-violet-50 border border-violet-200 rounded-lg text-sm text-violet-700 hover:bg-violet-100 transition-colors font-medium whitespace-nowrap">
+              🎨 Generate
+            </button>
             <div x-show="editForm.og_image" class="mt-5 w-16 h-10 rounded overflow-hidden border border-gray-200 flex-shrink-0">
               <img :src="editForm.og_image" class="w-full h-full object-cover" alt="">
             </div>
           </div>
-        </div>
 
-        <!-- SEO TAB -->
-        <div x-show="editTab==='seo'" class="p-6 flex flex-col gap-5">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div class="flex flex-col gap-3">
-              <h3 class="font-semibold text-sm text-gray-700">EN SEO</h3>
-              <div>
-                <div class="flex justify-between mb-1">
-                  <label class="text-xs font-medium text-gray-600">SEO Title</label>
-                  <span :class="seoTitleColor(editForm.seo_title_en)" class="text-xs" x-text="(editForm.seo_title_en||'').length + '/60'"></span>
-                </div>
-                <input x-model="editForm.seo_title_en" @input="scheduleAutosave()" type="text"
-                  class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
-                <div class="mt-1 char-bar bg-gray-200" :style="'width:' + Math.min(100,(editForm.seo_title_en||'').length/60*100) + '%'"></div>
+          <!-- AI Image Gen Panel (Feature 1) -->
+          <div x-show="imageGen.open" x-cloak class="border border-violet-200 bg-violet-50 rounded-xl p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <p class="text-sm font-semibold text-violet-800">🎨 AI Image Generation</p>
+              <button @click="imageGen.open=false" class="text-violet-400 hover:text-violet-600 text-lg">&times;</button>
+            </div>
+            <div>
+              <label class="text-xs font-medium text-violet-700 mb-1 block">Prompt (editable)</label>
+              <textarea x-model="imageGen.prompt" rows="3"
+                class="w-full border border-violet-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-300 bg-white resize-none"
+                placeholder="Describe the image..."></textarea>
+            </div>
+            <div x-show="imageGen.error" class="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2" x-text="imageGen.error"></div>
+            <div x-show="!imageGen.result && !imageGen.loading">
+              <button @click="generateImage()" :disabled="imageGen.loading || !imageGen.prompt.trim()"
+                class="px-4 py-2 bg-violet-600 text-white rounded-lg text-sm hover:bg-violet-700 disabled:opacity-50 font-medium transition-colors">
+                ✨ Generate Image (~10s)
+              </button>
+            </div>
+            <!-- Loading spinner -->
+            <div x-show="imageGen.loading" class="flex items-center gap-3 py-2">
+              <div class="w-6 h-6 border-2 border-violet-300 border-t-violet-600 rounded-full animate-spin"></div>
+              <span class="text-sm text-violet-700">Generating with DALL-E 3… (~10s)</span>
+            </div>
+            <!-- Result -->
+            <div x-show="imageGen.result" class="flex flex-col gap-3">
+              <div class="rounded-xl overflow-hidden border border-violet-200 bg-white">
+                <img :src="imageGen.result?.url" class="w-full max-h-64 object-cover" alt="Generated cover image">
               </div>
-              <div>
-                <div class="flex justify-between mb-1">
-                  <label class="text-xs font-medium text-gray-600">SEO Description</label>
-                  <span :class="seoDescColor(editForm.seo_desc_en)" class="text-xs" x-text="(editForm.seo_desc_en||'').length + '/155'"></span>
-                </div>
-                <textarea x-model="editForm.seo_desc_en" @input="scheduleAutosave()" rows="3"
-                  class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none"></textarea>
+              <p class="text-xs text-violet-600 italic" x-text="'Prompt: ' + imageGen.result?.prompt_used"></p>
+              <div class="flex gap-2 flex-wrap">
+                <button @click="downloadGeneratedImage()"
+                  class="px-3 py-1.5 bg-white border border-violet-200 text-violet-700 rounded-lg text-sm hover:bg-violet-50 transition-colors">
+                  ⬇️ Download
+                </button>
+                <button @click="useAscover()"
+                  class="px-3 py-1.5 bg-violet-600 text-white rounded-lg text-sm hover:bg-violet-700 transition-colors font-medium">
+                  📌 Use as Cover
+                </button>
+                <button @click="generateImage()" :disabled="imageGen.loading"
+                  class="px-3 py-1.5 bg-white border border-violet-200 text-violet-700 rounded-lg text-sm hover:bg-violet-50 transition-colors disabled:opacity-50">
+                  🔄 Regenerate
+                </button>
               </div>
             </div>
-            <div class="flex flex-col gap-3">
-              <h3 class="font-semibold text-sm text-gray-700">ES SEO</h3>
+          </div>
+        </div>
+
+        <!-- SEO TAB (Feature 6: enhanced char counters) -->
+        <div x-show="editTab==='seo'" class="p-6 flex flex-col gap-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="flex flex-col gap-4">
+              <h3 class="font-semibold text-sm text-gray-700">🇺🇸 EN SEO</h3>
               <div>
                 <div class="flex justify-between mb-1">
                   <label class="text-xs font-medium text-gray-600">SEO Title</label>
-                  <span :class="seoTitleColor(editForm.seo_title_es)" class="text-xs" x-text="(editForm.seo_title_es||'').length + '/60'"></span>
+                  <span :class="seoTitleColor(editForm.seo_title_en)" class="text-xs font-mono" x-text="(editForm.seo_title_en||'').length + '/60'"></span>
                 </div>
-                <input x-model="editForm.seo_title_es" @input="scheduleAutosave()" type="text"
-                  class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+                <input x-model="editForm.seo_title_en" @input="scheduleAutosave()" type="text"
+                  :class="(editForm.seo_title_en||'').length > 60 ? 'border-red-300 focus:ring-red-300' : 'border-gray-200 focus:ring-blue-300'"
+                  class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2">
+                <div class="mt-1.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-200"
+                    :class="seoBarClass((editForm.seo_title_en||'').length, 60)"
+                    :style="'width:' + Math.min(100,(editForm.seo_title_en||'').length/60*100) + '%'"></div>
+                </div>
+                <p class="text-xs mt-0.5" :class="seoTitleColor(editForm.seo_title_en)">
+                  <template x-if="(editForm.seo_title_en||'').length === 0">Ideal: 50–60 chars</template>
+                  <template x-if="(editForm.seo_title_en||'').length > 0 && (editForm.seo_title_en||'').length < 50">Too short — aim for 50–60</template>
+                  <template x-if="(editForm.seo_title_en||'').length >= 50 && (editForm.seo_title_en||'').length <= 60">✓ Good length</template>
+                  <template x-if="(editForm.seo_title_en||'').length > 60">Too long — may get truncated</template>
+                </p>
               </div>
               <div>
                 <div class="flex justify-between mb-1">
-                  <label class="text-xs font-medium text-gray-600">SEO Description</label>
-                  <span :class="seoDescColor(editForm.seo_desc_es)" class="text-xs" x-text="(editForm.seo_desc_es||'').length + '/155'"></span>
+                  <label class="text-xs font-medium text-gray-600">Meta Description</label>
+                  <span :class="seoDescColor(editForm.seo_desc_en)" class="text-xs font-mono" x-text="(editForm.seo_desc_en||'').length + '/160'"></span>
+                </div>
+                <textarea x-model="editForm.seo_desc_en" @input="scheduleAutosave()" rows="3"
+                  :class="(editForm.seo_desc_en||'').length > 160 ? 'border-red-300 focus:ring-red-300' : 'border-gray-200 focus:ring-blue-300'"
+                  class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 resize-none"></textarea>
+                <div class="mt-1.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-200"
+                    :class="seoBarClass((editForm.seo_desc_en||'').length, 160)"
+                    :style="'width:' + Math.min(100,(editForm.seo_desc_en||'').length/160*100) + '%'"></div>
+                </div>
+                <p class="text-xs mt-0.5" :class="seoDescColor(editForm.seo_desc_en)">
+                  <template x-if="(editForm.seo_desc_en||'').length === 0">Ideal: 120–160 chars</template>
+                  <template x-if="(editForm.seo_desc_en||'').length > 0 && (editForm.seo_desc_en||'').length < 120">Too short — aim for 120–160</template>
+                  <template x-if="(editForm.seo_desc_en||'').length >= 120 && (editForm.seo_desc_en||'').length <= 160">✓ Good length</template>
+                  <template x-if="(editForm.seo_desc_en||'').length > 160">Too long — may get truncated</template>
+                </p>
+              </div>
+            </div>
+            <div class="flex flex-col gap-4">
+              <h3 class="font-semibold text-sm text-gray-700">🇪🇸 ES SEO</h3>
+              <div>
+                <div class="flex justify-between mb-1">
+                  <label class="text-xs font-medium text-gray-600">SEO Title</label>
+                  <span :class="seoTitleColor(editForm.seo_title_es)" class="text-xs font-mono" x-text="(editForm.seo_title_es||'').length + '/60'"></span>
+                </div>
+                <input x-model="editForm.seo_title_es" @input="scheduleAutosave()" type="text"
+                  :class="(editForm.seo_title_es||'').length > 60 ? 'border-red-300 focus:ring-red-300' : 'border-gray-200 focus:ring-blue-300'"
+                  class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2">
+                <div class="mt-1.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-200"
+                    :class="seoBarClass((editForm.seo_title_es||'').length, 60)"
+                    :style="'width:' + Math.min(100,(editForm.seo_title_es||'').length/60*100) + '%'"></div>
+                </div>
+                <p class="text-xs mt-0.5" :class="seoTitleColor(editForm.seo_title_es)">
+                  <template x-if="(editForm.seo_title_es||'').length === 0">Ideal: 50–60 chars</template>
+                  <template x-if="(editForm.seo_title_es||'').length > 0 && (editForm.seo_title_es||'').length < 50">Too short — aim for 50–60</template>
+                  <template x-if="(editForm.seo_title_es||'').length >= 50 && (editForm.seo_title_es||'').length <= 60">✓ Good length</template>
+                  <template x-if="(editForm.seo_title_es||'').length > 60">Too long — may get truncated</template>
+                </p>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1">
+                  <label class="text-xs font-medium text-gray-600">Meta Description</label>
+                  <span :class="seoDescColor(editForm.seo_desc_es)" class="text-xs font-mono" x-text="(editForm.seo_desc_es||'').length + '/160'"></span>
                 </div>
                 <textarea x-model="editForm.seo_desc_es" @input="scheduleAutosave()" rows="3"
-                  class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none"></textarea>
+                  :class="(editForm.seo_desc_es||'').length > 160 ? 'border-red-300 focus:ring-red-300' : 'border-gray-200 focus:ring-blue-300'"
+                  class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 resize-none"></textarea>
+                <div class="mt-1.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-200"
+                    :class="seoBarClass((editForm.seo_desc_es||'').length, 160)"
+                    :style="'width:' + Math.min(100,(editForm.seo_desc_es||'').length/160*100) + '%'"></div>
+                </div>
+                <p class="text-xs mt-0.5" :class="seoDescColor(editForm.seo_desc_es)">
+                  <template x-if="(editForm.seo_desc_es||'').length === 0">Ideal: 120–160 chars</template>
+                  <template x-if="(editForm.seo_desc_es||'').length > 0 && (editForm.seo_desc_es||'').length < 120">Too short — aim for 120–160</template>
+                  <template x-if="(editForm.seo_desc_es||'').length >= 120 && (editForm.seo_desc_es||'').length <= 160">✓ Good length</template>
+                  <template x-if="(editForm.seo_desc_es||'').length > 160">Too long — may get truncated</template>
+                </p>
               </div>
             </div>
           </div>

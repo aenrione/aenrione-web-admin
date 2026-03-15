@@ -84,6 +84,27 @@ export function dashboard() {
     publishLoading: false,
     publishResult: null,
 
+    // ── Feature 1: AI Image Generation ──
+    imageGen: {
+      open: false,
+      prompt: '',
+      loading: false,
+      result: null,   // { url, prompt_used }
+      error: null,
+    },
+
+    // ── Feature 3: Autosave (enhanced) ──
+    _hasUnsavedChanges: false,
+    lastSavedAt: null,
+    saveAgoText: '',
+    _saveAgoInterval: null,
+
+    // ── Feature 4: Tag chips ──
+    tagInput: '',
+
+    // ── Feature 5: Preview mode ──
+    previewMode: localStorage.getItem('editorPreviewMode') || 'split',
+
     async init() {
       await Promise.all([this.loadDrafts(), this.loadStats()]);
 
@@ -100,6 +121,7 @@ export function dashboard() {
         }
         if (e.key === 'Escape') {
           this.inlineAI.visible = false;
+          if (this.imageGen.open && !this.imageGen.loading) this.imageGen.open = false;
         }
       });
 
@@ -265,16 +287,20 @@ export function dashboard() {
       this.editTab = 'content';
       this.editLang = 'en';
       this.saveStatus = 'idle';
+      this._hasUnsavedChanges = false;
       this.versions = [];
       this.feedbackItems = [];
       this.feedbackReviews = [];
       this.feedbackOpen = false;
+      this.tagInput = '';
+      this.imageGen = { open: false, prompt: '', loading: false, result: null, error: null };
       this.loadFeedback(post.slug);
       this.editForm = {
         title_en:       post.title_en || '',
         title_es:       post.title_es || '',
         description:    post.description || '',
         key_points_str: (post.key_points || []).join(', '),
+        tags:           Array.isArray(post.tags) ? [...post.tags] : [],
         tags_str:       (Array.isArray(post.tags) ? post.tags : []).join(', '),
         content_en:     post.content_en || '',
         content_es:     post.content_es || '',
@@ -295,16 +321,21 @@ export function dashboard() {
       else this.previewES = html;
     },
 
-    // ── Autosave ──
+    // ── Autosave (Feature 3) ──
     scheduleAutosave() {
+      this._hasUnsavedChanges = true;
       this.saveStatus = 'pending';
       if (this._autosaveTimer) clearTimeout(this._autosaveTimer);
-      this._autosaveTimer = setTimeout(() => this.saveEdit(true), 5000);
+      // Autosave after 15s of inactivity, but not if published
+      this._autosaveTimer = setTimeout(() => {
+        if (this.editing?.status === 'published') return;
+        this.saveEdit(true);
+      }, 15000);
     },
     saveStatusText() {
       if (this.saveStatus === 'saving')  return 'Saving...';
-      if (this.saveStatus === 'saved')   return '✓ Saved';
-      if (this.saveStatus === 'pending') return '● Unsaved changes';
+      if (this.saveStatus === 'saved')   return this.saveAgoText || '💾 Saved';
+      if (this.saveStatus === 'pending') return '⚠️ Unsaved changes';
       return '';
     },
     saveIndicatorClass() {
@@ -313,21 +344,41 @@ export function dashboard() {
       if (this.saveStatus === 'pending') return 'text-orange-500 text-xs font-medium';
       return 'text-gray-400 text-xs';
     },
+    _startSaveAgoTicker() {
+      if (this._saveAgoInterval) clearInterval(this._saveAgoInterval);
+      this._saveAgoInterval = setInterval(() => {
+        if (!this.lastSavedAt) { clearInterval(this._saveAgoInterval); return; }
+        const secs = Math.round((Date.now() - this.lastSavedAt) / 1000);
+        if (secs < 60) {
+          this.saveAgoText = `💾 Saved ${secs}s ago`;
+        } else {
+          this.saveAgoText = '💾 Saved';
+          clearInterval(this._saveAgoInterval);
+          this._saveAgoInterval = null;
+        }
+      }, 1000);
+    },
 
     // ── SEO helpers ──
     seoTitleColor(text) {
       const len = (text || '').length;
       if (!len) return 'text-gray-400';
       if (len >= 50 && len <= 60) return 'text-green-600 font-medium';
-      if (len > 60 && len <= 70)  return 'text-yellow-600 font-medium';
+      if ((len > 60 && len <= 72) || (len > 0 && len < 50)) return 'text-yellow-600 font-medium';
       return 'text-red-600 font-medium';
     },
     seoDescColor(text) {
       const len = (text || '').length;
       if (!len) return 'text-gray-400';
-      if (len >= 120 && len <= 155) return 'text-green-600 font-medium';
-      if ((len > 155 && len <= 170) || (len > 0 && len < 120)) return 'text-yellow-600 font-medium';
+      if (len >= 120 && len <= 160) return 'text-green-600 font-medium';
+      if ((len > 160 && len <= 180) || (len > 0 && len < 120)) return 'text-yellow-600 font-medium';
       return 'text-red-600 font-medium';
+    },
+    seoBarClass(len, max) {
+      const pct = len / max * 100;
+      if (pct > 100) return 'bg-red-500';
+      if (pct > 80)  return 'bg-yellow-400';
+      return 'bg-green-500';
     },
 
     // ── Save ──
@@ -341,7 +392,7 @@ export function dashboard() {
         title_es:     this.editForm.title_es,
         description:  this.editForm.description,
         key_points:   this.editForm.key_points_str.split(',').map(s => s.trim()).filter(Boolean),
-        tags:         this.editForm.tags_str.split(',').map(s => s.trim()).filter(Boolean),
+        tags:         Array.isArray(this.editForm.tags) ? this.editForm.tags : this.editForm.tags_str.split(',').map(s => s.trim()).filter(Boolean),
         content_en:   this.editForm.content_en,
         content_es:   this.editForm.content_es,
         seo_title_en: this.editForm.seo_title_en,
@@ -352,11 +403,16 @@ export function dashboard() {
       };
 
       await draftsApi.update(this.editing.slug, data);
+      this._hasUnsavedChanges = false;
+      this.lastSavedAt = Date.now();
+      this.saveAgoText = '💾 Saved 0s ago';
       this.saveStatus = 'saved';
-      setTimeout(() => { if (this.saveStatus === 'saved') this.saveStatus = 'idle'; }, 3000);
+      this._startSaveAgoTicker();
+      setTimeout(() => { if (this.saveStatus === 'saved') this.saveStatus = 'idle'; }, 60000);
 
       if (!silent) {
         this.editing = null;
+        if (this._saveAgoInterval) { clearInterval(this._saveAgoInterval); this._saveAgoInterval = null; }
         await this.loadDrafts();
         await this.loadStats();
       } else {
@@ -760,6 +816,237 @@ Return the improved content wrapped in <updated_content>...</updated_content>.`;
         if (isNaN(d)) return ts;
         return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
       } catch { return ts; }
+    },
+
+    // ═══════════════════════════════════════════════════════════════
+    // Feature 1: AI Image Generation
+    // ═══════════════════════════════════════════════════════════════
+    openImageGen() {
+      const title = this.editForm.title_en || this.editForm.title_es || 'Blog post';
+      const desc = this.editForm.description || '';
+      this.imageGen.prompt = `Blog post cover image for: ${title}. ${desc}. Style: modern, minimal, tech-focused, suitable for a developer blog.`;
+      this.imageGen.result = null;
+      this.imageGen.error = null;
+      this.imageGen.open = true;
+    },
+
+    async generateImage() {
+      if (this.imageGen.loading) return;
+      this.imageGen.loading = true;
+      this.imageGen.error = null;
+      this.imageGen.result = null;
+      try {
+        const data = await aiApi.generateImage({
+          slug: this.editing.slug,
+          custom_prompt: this.imageGen.prompt.trim() || undefined,
+        });
+        this.imageGen.result = data;
+      } catch (err) {
+        this.imageGen.error = err.message;
+      } finally {
+        this.imageGen.loading = false;
+      }
+    },
+
+    async useAscover() {
+      if (!this.imageGen.result?.url) return;
+      this.editForm.og_image = this.imageGen.result.url;
+      this.imageGen.open = false;
+      this.scheduleAutosave();
+    },
+
+    downloadGeneratedImage() {
+      if (!this.imageGen.result?.url) return;
+      const a = document.createElement('a');
+      a.href = this.imageGen.result.url;
+      a.download = `${this.editing?.slug || 'cover'}-ai.jpg`;
+      a.target = '_blank';
+      a.click();
+    },
+
+    // ═══════════════════════════════════════════════════════════════
+    // Feature 2: Editor Toolbar (Markdown)
+    // ═══════════════════════════════════════════════════════════════
+    _getEditorRef(lang) {
+      return lang === 'en' ? this.$refs.editorEN : this.$refs.editorES;
+    },
+
+    mdInsert(action, lang) {
+      const ta = this._getEditorRef(lang);
+      if (!ta) return;
+      const key = lang === 'en' ? 'content_en' : 'content_es';
+      const val = this.editForm[key] || '';
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      const selected = val.slice(start, end);
+      let before = val.slice(0, start);
+      let after = val.slice(end);
+      let insert = '';
+      let cursorOffset = 0;
+
+      switch (action) {
+        case 'h1': {
+          const lineStart = before.lastIndexOf('\n') + 1;
+          const linePrefix = val.slice(lineStart, start);
+          const cleanPrefix = linePrefix.replace(/^#+\s*/, '');
+          before = val.slice(0, lineStart) + '# ' + cleanPrefix;
+          insert = selected;
+          after = val.slice(end);
+          cursorOffset = before.length + insert.length;
+          break;
+        }
+        case 'h2': {
+          const lineStart = before.lastIndexOf('\n') + 1;
+          const linePrefix = val.slice(lineStart, start);
+          const cleanPrefix = linePrefix.replace(/^#+\s*/, '');
+          before = val.slice(0, lineStart) + '## ' + cleanPrefix;
+          insert = selected;
+          after = val.slice(end);
+          cursorOffset = before.length + insert.length;
+          break;
+        }
+        case 'h3': {
+          const lineStart = before.lastIndexOf('\n') + 1;
+          const linePrefix = val.slice(lineStart, start);
+          const cleanPrefix = linePrefix.replace(/^#+\s*/, '');
+          before = val.slice(0, lineStart) + '### ' + cleanPrefix;
+          insert = selected;
+          after = val.slice(end);
+          cursorOffset = before.length + insert.length;
+          break;
+        }
+        case 'bold': {
+          if (selected) {
+            insert = `**${selected}**`;
+          } else {
+            insert = '**bold**';
+          }
+          cursorOffset = before.length + insert.length - (selected ? 0 : 2);
+          break;
+        }
+        case 'italic': {
+          if (selected) {
+            insert = `_${selected}_`;
+          } else {
+            insert = '_italic_';
+          }
+          cursorOffset = before.length + insert.length - (selected ? 0 : 1);
+          break;
+        }
+        case 'link': {
+          if (selected) {
+            insert = `[${selected}](url)`;
+            cursorOffset = before.length + insert.length - 1;
+          } else {
+            insert = '[text](url)';
+            cursorOffset = before.length + 1;
+          }
+          break;
+        }
+        case 'image': {
+          insert = `![alt](/images/)`;
+          cursorOffset = before.length + 2;
+          break;
+        }
+        case 'code': {
+          if (selected && selected.includes('\n')) {
+            insert = `\`\`\`\n${selected}\n\`\`\``;
+          } else if (selected) {
+            insert = `\`${selected}\``;
+          } else {
+            insert = '`code`';
+            cursorOffset = before.length + 1;
+          }
+          if (cursorOffset === 0) cursorOffset = before.length + insert.length;
+          break;
+        }
+        case 'quote': {
+          const lineStart = before.lastIndexOf('\n') + 1;
+          before = val.slice(0, lineStart) + '> ' + val.slice(lineStart, start);
+          insert = selected;
+          after = val.slice(end);
+          cursorOffset = before.length + insert.length;
+          break;
+        }
+        case 'bullet': {
+          const lineStart = before.lastIndexOf('\n') + 1;
+          before = val.slice(0, lineStart) + '- ' + val.slice(lineStart, start);
+          insert = selected || 'item';
+          after = val.slice(end);
+          cursorOffset = before.length + insert.length;
+          break;
+        }
+        case 'ordered': {
+          const lineStart = before.lastIndexOf('\n') + 1;
+          before = val.slice(0, lineStart) + '1. ' + val.slice(lineStart, start);
+          insert = selected || 'item';
+          after = val.slice(end);
+          cursorOffset = before.length + insert.length;
+          break;
+        }
+        default:
+          return;
+      }
+
+      this.editForm[key] = before + insert + after;
+      this.updatePreview(lang);
+      this.scheduleAutosave();
+      this.$nextTick(() => {
+        ta.focus();
+        ta.setSelectionRange(cursorOffset, cursorOffset);
+      });
+    },
+
+    onEditorKeydown(e, lang) {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      if (e.key === 'b') { e.preventDefault(); this.mdInsert('bold', lang); }
+      if (e.key === 'i') { e.preventDefault(); this.mdInsert('italic', lang); }
+      if (e.key === 'k') { e.preventDefault(); this.mdInsert('link', lang); }
+    },
+
+    // ═══════════════════════════════════════════════════════════════
+    // Feature 4: Tag Chips
+    // ═══════════════════════════════════════════════════════════════
+    addTag(tag) {
+      const t = (tag || this.tagInput).trim().toLowerCase();
+      if (!t) return;
+      if (!Array.isArray(this.editForm.tags)) this.editForm.tags = [];
+      if (this.editForm.tags.includes(t)) { this.tagInput = ''; return; }
+      if (this.editForm.tags.length >= 10) { this.tagInput = ''; return; }
+      this.editForm.tags.push(t);
+      this.tagInput = '';
+      this.scheduleAutosave();
+    },
+
+    removeTag(tag) {
+      if (!Array.isArray(this.editForm.tags)) return;
+      this.editForm.tags = this.editForm.tags.filter(t => t !== tag);
+      this.scheduleAutosave();
+    },
+
+    onTagKeydown(e) {
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        this.addTag();
+      } else if (e.key === 'Backspace' && !this.tagInput && this.editForm.tags?.length) {
+        this.editForm.tags.pop();
+        this.scheduleAutosave();
+      }
+    },
+
+    // ═══════════════════════════════════════════════════════════════
+    // Feature 5: Preview Mode Toggle
+    // ═══════════════════════════════════════════════════════════════
+    setPreviewMode(mode) {
+      this.previewMode = mode;
+      localStorage.setItem('editorPreviewMode', mode);
+    },
+
+    editorClass(lang) {
+      // Returns CSS class for the split-editor wrapper based on mode
+      if (this.previewMode === 'write') return 'editor-mode-write';
+      if (this.previewMode === 'preview') return 'editor-mode-preview';
+      return ''; // split = default
     },
   };
 }

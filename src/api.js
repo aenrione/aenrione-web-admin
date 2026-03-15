@@ -50,8 +50,9 @@ export const render = {
 
 // ── AI ─────────────────────────────────────────────────────────────────────────
 export const ai = {
-  chat:      (body) => request('POST', '/chat', body),
-  inline:    (body) => request('POST', '/inline-ai', body),
+  chat:          (body) => request('POST', '/chat', body),
+  inline:        (body) => request('POST', '/inline-ai', body),
+  generateImage: (body) => request('POST', '/generate-image', body),
 };
 
 // ── Feedback ───────────────────────────────────────────────────────────────────
