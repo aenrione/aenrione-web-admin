@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blog Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script type="module" src="/main.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen">
+
+<div x-data="dashboard" x-cloak class="min-h-screen flex flex-col">
+
+  <!-- ── Top Nav ─────────────────────────────────────────────────────────── -->
+  <header class="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-sm">
+    <div class="flex items-center gap-3">
+      <span class="font-bold text-lg text-gray-800">Blog Admin</span>
+      <span class="hidden sm:block text-xs text-gray-400">aenrione.xyz</span>
+    </div>
+    <nav class="flex gap-1">
+      <button @click="mainTab='drafts'"
+        :class="mainTab==='drafts' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'"
+        class="px-3 py-1.5 rounded-md text-sm font-medium transition-colors">
+        Drafts
+        <span class="ml-1 text-xs opacity-70" x-text="stats.total || ''"></span>
+      </button>
+      <button @click="mainTab='repo'; $dispatch('load-repo')"
+        :class="mainTab==='repo' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'"
+        class="px-3 py-1.5 rounded-md text-sm font-medium transition-colors">
+        Published
+      </button>
+    </nav>
+    <button @click="newDraftOpen=true"
+      class="bg-blue-600 hover:bg-blue-700 text-white text-sm px-3 py-1.5 rounded-md font-medium transition-colors">
+      + New Draft
+    </button>
+  </header>
+
+  <!-- ── Stats Bar ─────────────────────────────────────────────────────── -->
+  <div x-show="mainTab==='drafts'" class="bg-white border-b border-gray-100 px-4 py-2 flex gap-3 overflow-x-auto">
+    <template x-for="s in statuses" :key="s">
+      <button @click="filter === s ? filter='all' : filter=s"
+        :class="filter===s ? statusColor(s) + ' ring-2 ring-offset-1 ring-current' : statusColor(s)"
+        class="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition-all">
+        <span class="capitalize" x-text="s"></span>
+        <span class="ml-1 opacity-70" x-text="stats[s] ?? 0"></span>
+      </button>
+    </template>
+    <button @click="filter='all'" x-show="filter!=='all'"
+      class="px-2 py-1 text-xs text-gray-400 hover:text-gray-600">Clear</button>
+  </div>
+
+  <!-- ── Main Content ───────────────────────────────────────────────────── -->
+  <main class="flex-1 px-4 py-4 max-w-screen-xl mx-auto w-full">
+
+    <!-- ──────── DRAFTS TAB ──────── -->
+    <div x-show="mainTab==='drafts'">
+
+      <!-- Toolbar -->
+      <div class="flex flex-wrap gap-2 mb-4 items-center">
+        <input x-ref="searchInput" x-model="searchQuery"
+          type="text" placeholder="Search drafts... (Ctrl+K)"
+          class="flex-1 min-w-40 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 bg-white">
+        <div class="flex gap-1 bg-white border border-gray-200 rounded-lg p-1">
+          <button @click="viewMode='grid'" :class="viewMode==='grid'?'bg-blue-100 text-blue-700':'text-gray-500 hover:text-gray-700'" class="p-1.5 rounded transition-colors" title="Grid">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+          </button>
+          <button @click="viewMode='kanban'" :class="viewMode==='kanban'?'bg-blue-100 text-blue-700':'text-gray-500 hover:text-gray-700'" class="p-1.5 rounded transition-colors" title="Kanban">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M3 4a1 1 0 011-1h3a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm6 0a1 1 0 011-1h3a1 1 0 011 1v7a1 1 0 01-1 1h-3a1 1 0 01-1-1V4zm6 0a1 1 0 011-1h1a1 1 0 011 1v4a1 1 0 01-1 1h-1a1 1 0 01-1-1V4z"/></svg>
+          </button>
+          <button @click="viewMode='calendar'" :class="viewMode==='calendar'?'bg-blue-100 text-blue-700':'text-gray-500 hover:text-gray-700'" class="p-1.5 rounded transition-colors" title="Calendar">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tag filter chips -->
+      <div x-show="allTags().length" class="flex flex-wrap gap-1.5 mb-4">
+        <template x-for="tag in allTags()" :key="tag">
+          <button @click="toggleTag(tag)"
+            :class="activeTags.includes(tag) ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:border-blue-300'"
+            class="px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors"
+            x-text="tag"></button>
+        </template>
+      </div>
+
+      <!-- ── GRID VIEW ── -->
+      <div x-show="viewMode==='grid'" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <template x-for="post in filteredDrafts()" :key="post.slug">
+          <div class="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col">
+            <div x-show="post.og_image" class="h-32 bg-gray-100 overflow-hidden">
+              <img :src="post.og_image" class="w-full h-full object-cover" alt="">
+            </div>
+            <div class="p-4 flex flex-col flex-1 gap-2">
+              <div class="flex items-start justify-between gap-2">
+                <span :class="statusColor(post.status)" class="px-2 py-0.5 rounded-full text-xs font-semibold capitalize" x-text="post.status"></span>
+                <span class="text-xs text-gray-400" x-text="new Date(post.updated_at).toLocaleDateString()"></span>
+              </div>
+              <h3 class="font-semibold text-gray-900 text-sm leading-tight" x-html="highlight(post.title_en, searchQuery)"></h3>
+              <p x-show="post.title_es" class="text-xs text-gray-500 italic" x-text="post.title_es"></p>
+              <p x-show="post.description" class="text-xs text-gray-600 line-clamp-2" x-html="highlight(post.description, searchQuery)"></p>
+              <div x-show="post.tags && post.tags.length" class="flex flex-wrap gap-1">
+                <template x-for="tag in (post.tags || [])" :key="tag">
+                  <span class="px-1.5 py-0.5 bg-gray-100 text-gray-600 text-xs rounded" x-text="tag"></span>
+                </template>
+              </div>
+              <div class="text-xs text-gray-400 flex gap-3 mt-auto">
+                <span x-text="'EN: ' + wordCount(post.content_en) + 'w'"></span>
+                <span x-text="'ES: ' + wordCount(post.content_es) + 'w'"></span>
+              </div>
+              <div class="flex gap-1 pt-1 border-t border-gray-100">
+                <button @click="viewPost(post)" class="flex-1 text-xs py-1 px-2 rounded bg-gray-50 hover:bg-gray-100 text-gray-600 transition-colors">View</button>
+                <button @click="editPost(post)" class="flex-1 text-xs py-1 px-2 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 font-medium transition-colors">Edit</button>
+                <template x-if="post.status === 'approved' || post.status === 'published'">
+                  <button @click="publishToGitHub(post)" :disabled="publishLoading" class="flex-1 text-xs py-1 px-2 rounded bg-green-50 hover:bg-green-100 text-green-700 font-medium transition-colors disabled:opacity-50">
+                    <span x-show="!publishLoading">Publish</span><span x-show="publishLoading">...</span>
+                  </button>
+                </template>
+                <button @click="deleteDraft(post)" class="text-xs py-1 px-2 rounded hover:bg-red-50 text-red-400 hover:text-red-600 transition-colors">&times;</button>
+              </div>
+            </div>
+          </div>
+        </template>
+        <div x-show="filteredDrafts().length === 0" class="col-span-full text-center py-16 text-gray-400">
+          <p class="text-lg mb-2">No drafts yet</p>
+          <button @click="newDraftOpen=true" class="text-blue-500 hover:underline text-sm">Create your first draft</button>
+        </div>
+      </div>
+
+      <!-- ── KANBAN VIEW ── -->
+      <div x-show="viewMode==='kanban'" class="kanban-board">
+        <template x-for="col in kanbanColumns()" :key="col.status">
+          <div :class="kanbanColColor(col.status) + (dragOverCol===col.status?' drag-over':'')"
+            class="kanban-col"
+            @dragover.prevent="onDragOver($event, col.status)"
+            @dragleave="onDragLeave($event, col.status)"
+            @drop="onDrop($event, col.status)">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-semibold text-sm capitalize text-gray-700" x-text="col.status"></h3>
+              <span class="text-xs text-gray-400" x-text="col.cards.length"></span>
+            </div>
+            <template x-for="card in col.cards" :key="card.slug">
+              <div class="kanban-card" draggable="true" @dragstart="onDragStart($event, card.slug)">
+                <p class="text-xs font-semibold text-gray-800 mb-1 line-clamp-2" x-text="card.title_en"></p>
+                <div class="flex flex-wrap gap-1 mb-1">
+                  <template x-for="tag in (card.tags || [])" :key="tag">
+                    <span class="px-1 py-0.5 bg-white border border-gray-200 text-gray-500 text-xs rounded" x-text="tag"></span>
+                  </template>
+                </div>
+                <div class="flex gap-1 mt-2">
+                  <button @click.stop="editPost(card)" class="text-xs px-2 py-0.5 bg-blue-50 text-blue-600 rounded hover:bg-blue-100">Edit</button>
+                  <template x-if="card.status === 'approved' || card.status === 'published'">
+                    <button @click.stop="publishToGitHub(card)" class="text-xs px-2 py-0.5 bg-green-50 text-green-600 rounded hover:bg-green-100">Publish</button>
+                  </template>
+                </div>
+              </div>
+            </template>
+          </div>
+        </template>
+      </div>
+
+      <!-- ── CALENDAR VIEW ── -->
+      <div x-show="viewMode==='calendar'">
+        <div class="flex items-center gap-3 mb-3">
+          <button @click="calendarPrevMonth()" class="p-1 rounded hover:bg-gray-100">&#8249;</button>
+          <h3 class="font-semibold text-gray-700 min-w-36 text-center" x-text="calendarMonthLabel()"></h3>
+          <button @click="calendarNextMonth()" class="p-1 rounded hover:bg-gray-100">&#8250;</button>
+          <button @click="calendarGoToday()" class="text-xs text-blue-500 hover:underline ml-2">Today</button>
+          <span class="text-xs text-gray-400 ml-auto" x-text="calendarTotalPosts() + ' posts this month'"></span>
+        </div>
+        <div class="grid grid-cols-7 gap-1 mb-1">
+          <template x-for="day in ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']" :key="day">
+            <div class="text-center text-xs font-medium text-gray-400 py-1" x-text="day"></div>
+          </template>
+        </div>
+        <div class="calendar-grid">
+          <template x-for="day in calendarDays()" :key="day.key">
+            <div :class="'calendar-cell' + (!day.isCurrentMonth?' other-month':'') + (day.isToday?' today':'')">
+              <span class="text-xs font-medium" :class="day.isToday?'text-blue-600':day.isCurrentMonth?'text-gray-700':'text-gray-300'" x-text="day.dateNum"></span>
+              <template x-for="post in day.posts" :key="post.slug">
+                <button @click="editPost(post)" :class="statusColorLight(post.status)"
+                  class="w-full text-left text-xs px-1 py-0.5 rounded truncate" x-text="post.title_en"></button>
+              </template>
+            </div>
+          </template>
+        </div>
+      </div>
+
+    </div><!-- /drafts tab -->
+
+    <!-- ──────── REPO TAB ──────── -->
+    <div x-show="mainTab==='repo'" x-data="repoView" @load-repo.window="loadRepoPosts()">
+
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-semibold text-gray-800">Published Posts (GitHub)</h2>
+        <button @click="loadRepoPosts()" :disabled="repoLoading"
+          class="text-sm px-3 py-1.5 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors">
+          <span x-show="!repoLoading">Refresh</span><span x-show="repoLoading">Loading...</span>
+        </button>
+      </div>
+
+      <div x-show="repoLoading" class="text-center py-16 text-gray-400">Loading posts from GitHub...</div>
+      <div x-show="!repoLoading && repoPosts.length === 0" class="text-center py-16 text-gray-400">
+        No posts found. Click Refresh to load from GitHub.
+      </div>
+
+      <div x-show="!repoLoading && repoPosts.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <template x-for="group in repoGrouped()" :key="group.slug">
+          <div class="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col">
+            <div x-show="group.image" class="h-28 bg-gray-100 overflow-hidden">
+              <img :src="group.image" class="w-full h-full object-cover" alt="">
+            </div>
+            <div class="p-4 flex flex-col gap-2 flex-1">
+              <div class="flex items-center gap-2">
+                <span x-show="group.draft" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800">draft</span>
+                <span x-show="!group.draft" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800">live</span>
+                <span class="text-xs text-gray-400 ml-auto" x-text="group.published ? new Date(group.published).toLocaleDateString() : ''"></span>
+              </div>
+              <h3 class="font-semibold text-gray-900 text-sm" x-text="group.title"></h3>
+              <div class="flex gap-2 text-xs text-gray-400">
+                <span x-show="group.en" class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-600">EN</span>
+                <span x-show="group.es" class="px-1.5 py-0.5 rounded bg-orange-50 text-orange-600">ES</span>
+              </div>
+              <div class="flex flex-wrap gap-1">
+                <template x-for="tag in (group.tags || [])" :key="tag">
+                  <span class="px-1.5 py-0.5 bg-gray-100 text-gray-600 text-xs rounded" x-text="tag"></span>
+                </template>
+              </div>
+              <div class="mt-auto pt-2 border-t border-gray-100 flex gap-1">
+                <button @click="viewRepoPost(group)" class="flex-1 text-xs py-1 px-2 rounded bg-gray-50 hover:bg-gray-100 text-gray-600 transition-colors">View</button>
+                <label class="flex-1 text-xs py-1 px-2 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 font-medium cursor-pointer text-center transition-colors">
+                  Image
+                  <input type="file" accept="image/*" class="hidden" @change="handleRepoImageUpload($event, group, 'en')">
+                </label>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- Repo post view modal -->
+      <div x-show="repoViewing" x-cloak class="fixed inset-0 bg-black/40 z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+            <h2 class="font-bold text-lg text-gray-900" x-text="repoViewing?.title"></h2>
+            <button @click="repoViewing=null; repoEditingFile=null" class="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+          </div>
+          <div class="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- EN -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="font-semibold text-sm text-gray-700">EN</h3>
+                <template x-if="repoViewing && (!repoEditingFile || repoEditingFile !== repoViewing?.en?.file)">
+                  <button @click="editRepoPost('en')" class="text-xs text-blue-600 hover:underline">Edit</button>
+                </template>
+                <template x-if="repoViewing && repoEditingFile && repoEditingFile === repoViewing?.en?.file">
+                  <div class="flex gap-2">
+                    <button @click="saveRepoPost('en')" class="text-xs text-green-600 hover:underline">Save to GitHub</button>
+                    <button @click="repoEditingFile=null" class="text-xs text-gray-400 hover:underline">Cancel</button>
+                  </div>
+                </template>
+              </div>
+              <template x-if="repoViewing && repoEditingFile && repoViewing?.en && repoEditingFile === repoViewing.en.file">
+                <textarea x-model="repoEditContent" class="w-full h-64 font-mono text-xs border border-gray-200 rounded p-2 focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none"></textarea>
+              </template>
+              <div x-show="!repoEditingFile || !repoViewing?.en || repoEditingFile !== repoViewing?.en?.file" class="prose text-sm" x-html="repoRenderedEN"></div>
+            </div>
+            <!-- ES -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="font-semibold text-sm text-gray-700">ES</h3>
+                <template x-if="repoViewing && (!repoEditingFile || repoEditingFile !== repoViewing?.es?.file)">
+                  <button @click="editRepoPost('es')" class="text-xs text-blue-600 hover:underline">Edit</button>
+                </template>
+                <template x-if="repoViewing && repoEditingFile && repoEditingFile === repoViewing?.es?.file">
+                  <div class="flex gap-2">
+                    <button @click="saveRepoPost('es')" class="text-xs text-green-600 hover:underline">Save to GitHub</button>
+                    <button @click="repoEditingFile=null" class="text-xs text-gray-400 hover:underline">Cancel</button>
+                  </div>
+                </template>
+              </div>
+              <template x-if="repoViewing && repoEditingFile && repoViewing?.es && repoEditingFile === repoViewing.es.file">
+                <textarea x-model="repoEditContent" class="w-full h-64 font-mono text-xs border border-gray-200 rounded p-2 focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none"></textarea>
+              </template>
+              <div x-show="!repoEditingFile || !repoViewing?.es || repoEditingFile !== repoViewing?.es?.file" class="prose text-sm" x-html="repoRenderedES"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /repo tab -->
+  </main>
+
+  <!-- ── Publish result toast ── -->
+  <div x-show="publishResult" x-cloak
+    class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl shadow-lg text-sm font-medium"
+    :class="publishResult?.ok ? 'bg-green-600 text-white' : 'bg-red-600 text-white'"
+    x-text="publishResult?.message">
+  </div>
+  <div x-show="publishResult" x-init="publishResult && setTimeout(()=>publishResult=null,5000)"></div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!--  NEW DRAFT MODAL                                                       -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <div x-show="newDraftOpen" x-cloak class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6" @keydown.escape.window="newDraftOpen=false">
+      <h2 class="font-bold text-lg text-gray-900 mb-4">New Draft</h2>
+      <div class="flex flex-col gap-3">
+        <div>
+          <label class="text-xs font-medium text-gray-600 mb-1 block">Title (EN) *</label>
+          <input x-ref="newDraftTitleInput" x-model="newDraftForm.title_en"
+            @keydown.enter="createDraft()"
+            type="text" placeholder="My new post"
+            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+        </div>
+        <div>
+          <label class="text-xs font-medium text-gray-600 mb-1 block">Title (ES)</label>
+          <input x-model="newDraftForm.title_es" type="text" placeholder="Mi nuevo post"
+            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+        </div>
+        <div>
+          <label class="text-xs font-medium text-gray-600 mb-1 block">Description</label>
+          <textarea x-model="newDraftForm.description" rows="2" placeholder="Short description..."
+            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none"></textarea>
+        </div>
+        <div x-show="newDraftError" class="text-sm text-red-600" x-text="newDraftError"></div>
+      </div>
+      <div class="flex gap-2 mt-5 justify-end">
+        <button @click="newDraftOpen=false" class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">Cancel</button>
+        <button @click="createDraft()" :disabled="newDraftSaving || !newDraftForm.title_en.trim()"
+          class="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors">
+          <span x-show="!newDraftSaving">Create Draft</span><span x-show="newDraftSaving">Creating...</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!--  VIEW MODAL                                                            -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <div x-show="viewing" x-cloak class="fixed inset-0 bg-black/40 z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+        <div>
+          <h2 class="font-bold text-lg text-gray-900" x-text="viewing?.title_en"></h2>
+          <p x-show="viewing?.title_es" class="text-sm text-gray-500 italic" x-text="viewing?.title_es"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span :class="statusColor(viewing?.status)" class="px-2 py-0.5 rounded-full text-xs font-semibold capitalize" x-text="viewing?.status"></span>
+          <button @click="editPost(viewing); viewing=null" class="text-sm text-blue-600 hover:underline px-2">Edit</button>
+          <template x-if="viewing?.status === 'approved' || viewing?.status === 'published'">
+            <button @click="publishToGitHub(viewing); viewing=null" class="text-sm text-green-600 hover:underline px-2">Publish to GitHub</button>
+          </template>
+          <button @click="viewing=null" class="text-gray-400 hover:text-gray-600 text-xl ml-2">&times;</button>
+        </div>
+      </div>
+      <div class="flex gap-4 px-6 pt-3 border-b border-gray-100">
+        <button @click="viewLang='en'" :class="viewLang==='en'?'border-b-2 border-blue-600 text-blue-700':'text-gray-500'" class="pb-2 text-sm font-medium">English</button>
+        <button @click="viewLang='es'" :class="viewLang==='es'?'border-b-2 border-blue-600 text-blue-700':'text-gray-500'" class="pb-2 text-sm font-medium">Español</button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-6">
+        <div x-show="viewLang==='en'" class="prose" x-html="renderedEN"></div>
+        <div x-show="viewLang==='es'" class="prose" x-html="renderedES"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!--  EDIT MODAL                                                            -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <div x-show="editing" x-cloak class="fixed inset-0 bg-black/40 z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col">
+
+      <!-- Header -->
+      <div class="flex items-center justify-between px-6 py-3 border-b border-gray-200 flex-shrink-0">
+        <div class="flex items-center gap-3">
+          <span :class="statusColor(editing?.status)" class="px-2 py-0.5 rounded-full text-xs font-semibold capitalize" x-text="editing?.status"></span>
+          <span x-text="editing?.slug" class="text-xs text-gray-400 font-mono"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span :class="saveIndicatorClass()" x-text="saveStatusText()"></span>
+          <div class="relative">
+            <select :value="editing?.status" @change="editing && changeStatus(editing, $event.target.value)"
+              class="text-xs border border-gray-200 rounded px-2 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-blue-300">
+              <template x-for="s in statuses" :key="s">
+                <option :value="s" :selected="editing?.status === s" x-text="s"></option>
+              </template>
+            </select>
+          </div>
+          <template x-if="editing?.status === 'approved' || editing?.status === 'published'">
+            <button @click="publishToGitHub(editing)" :disabled="publishLoading"
+              class="text-xs px-3 py-1 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors">
+              <span x-show="!publishLoading">Publish to GitHub</span><span x-show="publishLoading">Publishing...</span>
+            </button>
+          </template>
+          <button @click="saveEdit(false)" class="text-xs px-3 py-1 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">Save &amp; Close</button>
+          <button @click="editing=null" class="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+        </div>
+      </div>
+
+      <!-- Tab bar -->
+      <div class="flex gap-4 px-6 border-b border-gray-100 flex-shrink-0">
+        <button @click="editTab='content'" :class="editTab==='content'?'border-b-2 border-blue-600 text-blue-700':'text-gray-500'" class="py-2 text-sm font-medium">Content</button>
+        <button @click="editTab='seo'" :class="editTab==='seo'?'border-b-2 border-blue-600 text-blue-700':'text-gray-500'" class="py-2 text-sm font-medium">SEO &amp; Meta</button>
+        <button @click="editTab='history'; loadVersions(editing?.slug)" :class="editTab==='history'?'border-b-2 border-blue-600 text-blue-700':'text-gray-500'" class="py-2 text-sm font-medium">History</button>
+      </div>
+
+      <!-- Modal body -->
+      <div class="flex-1 overflow-y-auto">
+
+        <!-- CONTENT TAB -->
+        <div x-show="editTab==='content'" class="p-6 flex flex-col gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-medium text-gray-600 mb-1 block">Title EN</label>
+              <input x-model="editForm.title_en" @input="scheduleAutosave()" type="text"
+                class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+            </div>
+            <div>
+              <label class="text-xs font-medium text-gray-600 mb-1 block">Title ES</label>
+              <input x-model="editForm.title_es" @input="scheduleAutosave()" type="text"
+                class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-medium text-gray-600 mb-1 block">Description</label>
+              <textarea x-model="editForm.description" @input="scheduleAutosave()" rows="2"
+                class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none"></textarea>
+            </div>
+            <div>
+              <label class="text-xs font-medium text-gray-600 mb-1 block">Tags (comma-separated)</label>
+              <input x-model="editForm.tags_str" @input="scheduleAutosave()" type="text" placeholder="rails, react, ruby"
+                class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+            </div>
+          </div>
+
+          <!-- Language tabs -->
+          <div class="flex gap-3 text-sm">
+            <button @click="editLang='en'" :class="editLang==='en'?'border-b-2 border-blue-600 text-blue-700 font-medium':'text-gray-500'" class="pb-1">
+              English <span class="text-xs text-gray-400 ml-1" x-text="wordCount(editForm.content_en) + 'w'"></span>
+            </button>
+            <button @click="editLang='es'" :class="editLang==='es'?'border-b-2 border-blue-600 text-blue-700 font-medium':'text-gray-500'" class="pb-1">
+              Español <span class="text-xs text-gray-400 ml-1" x-text="wordCount(editForm.content_es) + 'w'"></span>
+            </button>
+          </div>
+
+          <div x-show="editLang==='en'" class="split-editor border border-gray-200 rounded-xl overflow-hidden">
+            <textarea x-model="editForm.content_en"
+              @input="updatePreview('en'); scheduleAutosave()"
+              @mouseup="onEditorMouseUp($event, 'en')"
+              @paste="handleEditorPaste($event, 'en')"
+              @drop.prevent="handleEditorDrop($event, 'en')"
+              placeholder="Write your English post in Markdown..."
+              class="font-mono"></textarea>
+            <div class="split-preview prose text-sm" x-html="previewEN"></div>
+          </div>
+
+          <div x-show="editLang==='es'" class="split-editor border border-gray-200 rounded-xl overflow-hidden">
+            <textarea x-model="editForm.content_es"
+              @input="updatePreview('es'); scheduleAutosave()"
+              @mouseup="onEditorMouseUp($event, 'es')"
+              @paste="handleEditorPaste($event, 'es')"
+              @drop.prevent="handleEditorDrop($event, 'es')"
+              placeholder="Escribe tu post en Español en Markdown..."
+              class="font-mono"></textarea>
+            <div class="split-preview prose text-sm" x-html="previewES"></div>
+          </div>
+
+          <!-- Featured image -->
+          <div class="flex items-center gap-3">
+            <div class="flex-1">
+              <label class="text-xs font-medium text-gray-600 mb-1 block">Featured Image</label>
+              <input x-model="editForm.og_image" @input="scheduleAutosave()" type="text" placeholder="/images/my-post.jpg"
+                class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+            </div>
+            <label class="mt-5 cursor-pointer px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-100 transition-colors">
+              Upload
+              <input type="file" accept="image/*" class="hidden" @change="handleDraftImageUpload($event)">
+            </label>
+            <div x-show="editForm.og_image" class="mt-5 w-16 h-10 rounded overflow-hidden border border-gray-200 flex-shrink-0">
+              <img :src="editForm.og_image" class="w-full h-full object-cover" alt="">
+            </div>
+          </div>
+        </div>
+
+        <!-- SEO TAB -->
+        <div x-show="editTab==='seo'" class="p-6 flex flex-col gap-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="flex flex-col gap-3">
+              <h3 class="font-semibold text-sm text-gray-700">EN SEO</h3>
+              <div>
+                <div class="flex justify-between mb-1">
+                  <label class="text-xs font-medium text-gray-600">SEO Title</label>
+                  <span :class="seoTitleColor(editForm.seo_title_en)" class="text-xs" x-text="(editForm.seo_title_en||'').length + '/60'"></span>
+                </div>
+                <input x-model="editForm.seo_title_en" @input="scheduleAutosave()" type="text"
+                  class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+                <div class="mt-1 char-bar bg-gray-200" :style="'width:' + Math.min(100,(editForm.seo_title_en||'').length/60*100) + '%'"></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1">
+                  <label class="text-xs font-medium text-gray-600">SEO Description</label>
+                  <span :class="seoDescColor(editForm.seo_desc_en)" class="text-xs" x-text="(editForm.seo_desc_en||'').length + '/155'"></span>
+                </div>
+                <textarea x-model="editForm.seo_desc_en" @input="scheduleAutosave()" rows="3"
+                  class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none"></textarea>
+              </div>
+            </div>
+            <div class="flex flex-col gap-3">
+              <h3 class="font-semibold text-sm text-gray-700">ES SEO</h3>
+              <div>
+                <div class="flex justify-between mb-1">
+                  <label class="text-xs font-medium text-gray-600">SEO Title</label>
+                  <span :class="seoTitleColor(editForm.seo_title_es)" class="text-xs" x-text="(editForm.seo_title_es||'').length + '/60'"></span>
+                </div>
+                <input x-model="editForm.seo_title_es" @input="scheduleAutosave()" type="text"
+                  class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+              </div>
+              <div>
+                <div class="flex justify-between mb-1">
+                  <label class="text-xs font-medium text-gray-600">SEO Description</label>
+                  <span :class="seoDescColor(editForm.seo_desc_es)" class="text-xs" x-text="(editForm.seo_desc_es||'').length + '/155'"></span>
+                </div>
+                <textarea x-model="editForm.seo_desc_es" @input="scheduleAutosave()" rows="3"
+                  class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HISTORY TAB -->
+        <div x-show="editTab==='history'" class="p-6">
+          <div x-show="versionsLoading" class="text-sm text-gray-400 py-4">Loading history...</div>
+          <div x-show="!versionsLoading && versions.length === 0" class="text-sm text-gray-400 py-4">No version history yet.</div>
+          <div x-show="!versionsLoading && versions.length > 0" class="flex flex-col gap-2">
+            <template x-for="v in versions" :key="v.timestamp">
+              <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-100">
+                <div>
+                  <p class="text-sm font-medium text-gray-700" x-text="formatVersionTs(v.timestamp)"></p>
+                  <p class="text-xs text-gray-400" x-text="'EN: ' + v.wc_en + 'w  |  ES: ' + v.wc_es + 'w'"></p>
+                </div>
+                <button @click="restoreVersion(v.timestamp)"
+                  class="text-xs px-3 py-1 bg-white border border-gray-200 rounded-lg hover:bg-blue-50 hover:border-blue-300 text-gray-600 hover:text-blue-600 transition-colors">
+                  Restore
+                </button>
+              </div>
+            </template>
+          </div>
+        </div>
+
+      </div><!-- /modal body -->
+    </div><!-- /modal inner -->
+  </div><!-- /edit modal -->
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!--  INLINE AI TOOLBAR                                                     -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <div x-show="inlineAI.visible" x-cloak
+    :style="`position:fixed;left:${inlineAI.x}px;top:${inlineAI.y}px;z-index:60`"
+    data-inline-ai
+    class="bg-white border border-gray-200 rounded-xl shadow-xl p-3 w-80">
+    <div class="flex gap-1.5 mb-2">
+      <button @click="runInlineAI('improve')" :disabled="inlineAI.loading" class="flex-1 text-xs py-1 px-2 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 disabled:opacity-50 font-medium transition-colors">Improve</button>
+      <button @click="runInlineAI('shorter')" :disabled="inlineAI.loading" class="flex-1 text-xs py-1 px-2 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 disabled:opacity-50 font-medium transition-colors">Shorter</button>
+      <button @click="runInlineAI('translate')" :disabled="inlineAI.loading" class="flex-1 text-xs py-1 px-2 bg-purple-50 text-purple-700 rounded-lg hover:bg-purple-100 disabled:opacity-50 font-medium transition-colors">Translate</button>
+      <button @click="runInlineAI('continue')" :disabled="inlineAI.loading" class="flex-1 text-xs py-1 px-2 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 disabled:opacity-50 font-medium transition-colors">Continue</button>
+    </div>
+    <div x-show="inlineAI.loading" class="text-xs text-gray-400 italic py-1">AI thinking...</div>
+    <div x-show="inlineAI.error" class="text-xs text-red-500 py-1" x-text="inlineAI.error"></div>
+    <div x-show="inlineAI.proposal" class="border border-gray-200 rounded-lg p-2 bg-gray-50 text-xs text-gray-700 max-h-32 overflow-y-auto mb-2" x-text="inlineAI.proposal"></div>
+    <div x-show="inlineAI.proposal" class="flex gap-1.5">
+      <button @click="acceptInlineProposal()" class="flex-1 text-xs py-1 px-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium transition-colors">Accept</button>
+      <button @click="dismissInlineAI()" class="flex-1 text-xs py-1 px-2 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200 transition-colors">Dismiss</button>
+    </div>
+    <button x-show="!inlineAI.proposal && !inlineAI.loading" @click="dismissInlineAI()" class="absolute top-2 right-2 text-gray-300 hover:text-gray-500 text-sm">&times;</button>
+  </div>
+
+</div><!-- /dashboard -->
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!--  CHAT SIDEBAR                                                              -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div x-data="chatSidebar" x-init="initChat()" class="fixed bottom-4 right-4 z-50">
+  <button @click="chatOpen=!chatOpen"
+    class="w-12 h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg flex items-center justify-center text-xl transition-all">
+    <span x-show="!chatOpen">💬</span>
+    <span x-show="chatOpen">&times;</span>
+  </button>
+
+  <div :class="chatOpen ? 'open' : ''"
+    class="chat-sidebar absolute bottom-16 right-0 w-80 bg-white rounded-2xl shadow-2xl border border-gray-200 flex flex-col"
+    style="height:480px">
+    <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between flex-shrink-0">
+      <div>
+        <p class="font-semibold text-sm text-gray-800">AI Assistant</p>
+        <p x-show="chatPostTitle" class="text-xs text-gray-400 truncate max-w-48" x-text="chatPostTitle"></p>
+      </div>
+      <div class="flex items-center gap-2">
+        <select x-model="chatLang" class="text-xs border border-gray-200 rounded px-1 py-0.5">
+          <option value="en">EN</option>
+          <option value="es">ES</option>
+        </select>
+        <button @click="clearChat()" class="text-xs text-gray-400 hover:text-gray-600">Clear</button>
+      </div>
+    </div>
+
+    <div x-show="chatMessages.length===0" class="flex flex-col gap-1.5 p-3 flex-shrink-0">
+      <template x-for="p in suggestedPrompts" :key="p">
+        <button @click="sendSuggested(p)"
+          class="text-left text-xs px-3 py-2 bg-gray-50 hover:bg-blue-50 hover:text-blue-700 border border-gray-100 rounded-lg transition-colors" x-text="p"></button>
+      </template>
+    </div>
+
+    <div x-ref="chatMessages" class="flex-1 overflow-y-auto px-3 py-2 flex flex-col gap-2">
+      <template x-for="(msg, i) in chatMessages" :key="i">
+        <div :class="msg.role==='user' ? 'self-end chat-msg-user px-3 py-2 max-w-[85%] text-sm' : 'self-start chat-msg-agent px-3 py-2 max-w-[95%]'">
+          <span x-show="msg.role==='user'" x-text="msg.content"></span>
+          <div x-show="msg.role!=='user'" class="prose" x-html="msg.html || msg.content"></div>
+        </div>
+      </template>
+      <div x-show="chatLoading" class="self-start text-xs text-gray-400 italic px-3 py-1">Thinking...</div>
+    </div>
+
+    <div class="p-3 border-t border-gray-100 flex-shrink-0">
+      <div class="flex gap-2">
+        <input x-model="chatInput" @keydown.enter.prevent="sendChat()"
+          :disabled="chatLoading"
+          type="text" placeholder="Ask the AI..."
+          class="flex-1 text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:opacity-50">
+        <button @click="sendChat()" :disabled="chatLoading || !chatInput.trim()"
+          class="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50 transition-colors">Send</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

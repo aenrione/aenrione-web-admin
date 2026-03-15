@@ -1,0 +1,34 @@
+# Environment — never commit secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Vite build output
+dist/
+
+# SQLite database (runtime data, not source)
+data/
+
+# Draft JSON backups (source of truth is SQLite)
+drafts/
+
+# Old frontend (archived, not needed in repo)
+archive/
+
+# OS & editor noise
+.DS_Store
+Thumbs.db
+.vscode/settings.json
+*.swp
+*.swo
+
+# Logs
+*.log
+npm-debug.log*
+
+# Temp
+*.tmp
+*.bak
