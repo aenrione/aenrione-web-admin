@@ -123,65 +123,125 @@ router.post('/sync-published', async (req, res) => {
       (f.name.endsWith('.md') || f.name.endsWith('.mdx')) && f.type === 'file'
     );
 
-    let imported = 0;
-    let skipped = 0;
-    const importedSlugs = [];
-
+    // Step 1: Group files by slug
+    // en-dotfiles.md → slug "dotfiles", lang "en"
+    // dotfiles.md    → slug "dotfiles", lang "es"
+    const slugMap = {}; // { slug: { en: fileObj, es: fileObj } }
     for (const file of blogFiles) {
-      const { content, exists } = await github.getFile(file.path);
-      if (!exists || !content) { skipped++; continue; }
-
-      const fm = parseFrontmatter(content);
-
-      // Determine slug and lang from filename or frontmatter lang field
       const name = file.name.replace(/\.(md|mdx)$/, '');
-      const fmLang = fm.lang || '';
-      const isEN = name.startsWith('en-') || fmLang === 'en';
-      const lang = fmLang || (isEN ? 'en' : 'es');
-      const slug = name.startsWith('en-') ? name.slice(3) : name;
+      const isEN = name.startsWith('en-');
+      const slug = isEN ? name.slice(3) : name;
+      const lang = isEN ? 'en' : 'es';
+      if (!slugMap[slug]) slugMap[slug] = {};
+      slugMap[slug][lang] = file;
+    }
 
-      // Skip if slug already exists in drafts (don't overwrite)
-      if (db.slugExists(slug)) {
+    const details = [];
+    let imported = 0;
+    let updated = 0;
+    let skipped = 0;
+
+    // Step 2: Process each slug group
+    for (const slug of Object.keys(slugMap)) {
+      const group = slugMap[slug];
+
+      // Fetch content for both langs if they exist
+      let enContent = null, esFm = null, enFm = null, esContent = null;
+      let enBody = '', esBody = '';
+      let now = new Date().toISOString();
+
+      if (group.en) {
+        const { content, exists } = await github.getFile(group.en.path);
+        if (exists && content) {
+          enFm = parseFrontmatter(content);
+          const m = content.match(/^---[\s\S]*?---\n?([\s\S]*)$/);
+          enBody = m ? m[1].trim() : '';
+          enContent = content;
+        }
+      }
+
+      if (group.es) {
+        const { content, exists } = await github.getFile(group.es.path);
+        if (exists && content) {
+          esFm = parseFrontmatter(content);
+          const m = content.match(/^---[\s\S]*?---\n?([\s\S]*)$/);
+          esBody = m ? m[1].trim() : '';
+          esContent = content;
+        }
+      }
+
+      // If we couldn't fetch anything, skip
+      if (!enContent && !esContent) {
         skipped++;
+        details.push({ slug, action: 'skipped', reason: 'no content fetched' });
         continue;
       }
 
-      // Extract body (content after frontmatter)
-      const bodyMatch = content.match(/^---[\s\S]*?---\n?([\s\S]*)$/);
-      const body = bodyMatch ? bodyMatch[1].trim() : '';
-
-      const tags = Array.isArray(fm.tags) ? fm.tags : (fm.tags ? [fm.tags] : []);
-      const now = new Date().toISOString();
-      const publishedAt = fm.published
-        ? new Date(fm.published).toISOString()
+      const primaryFm = enFm || esFm || {};
+      const tags = Array.isArray(primaryFm.tags) ? primaryFm.tags : (primaryFm.tags ? [primaryFm.tags] : []);
+      const publishedAt = primaryFm.published
+        ? new Date(primaryFm.published).toISOString()
         : now;
 
-      db.insert({
-        slug,
-        title_en: lang === 'en' ? (fm.title || slug) : '',
-        title_es: lang === 'es' ? (fm.title || slug) : '',
-        description: fm.description || '',
-        key_points: [],
-        tags,
-        tone: 'technical',
-        status: 'published',
-        content_en: lang === 'en' ? body : '',
-        content_es: lang === 'es' ? body : '',
-        seo_title_en: '',
-        seo_title_es: '',
-        seo_desc_en: '',
-        seo_desc_es: '',
-        og_image: fm.image || '',
-        created_at: publishedAt,
-        updated_at: now,
-        approved_at: publishedAt,
-      });
+      if (!db.slugExists(slug)) {
+        // Step 3c: INSERT new record with both langs
+        db.insert({
+          slug,
+          title_en: enFm ? (enFm.title || slug) : '',
+          title_es: esFm ? (esFm.title || slug) : '',
+          description: primaryFm.description || '',
+          key_points: [],
+          tags,
+          tone: 'technical',
+          status: 'published',
+          content_en: enBody,
+          content_es: esBody,
+          seo_title_en: '',
+          seo_title_es: '',
+          seo_desc_en: '',
+          seo_desc_es: '',
+          og_image: primaryFm.image || '',
+          created_at: publishedAt,
+          updated_at: now,
+          approved_at: publishedAt,
+        });
+        imported++;
+        details.push({ slug, action: 'imported' });
 
-      imported++;
-      importedSlugs.push(slug);
+      } else {
+        // Step 3d: Slug already exists → check for empty content to fill in
+        const existing = db.getOne(slug);
+        const updates = {};
+        let needsUpdate = false;
+
+        if (!existing.content_en && enBody) {
+          updates.content_en = enBody;
+          if (!existing.title_en && enFm && enFm.title) updates.title_en = enFm.title;
+          needsUpdate = true;
+        }
+        if (!existing.content_es && esBody) {
+          updates.content_es = esBody;
+          if (!existing.title_es && esFm && esFm.title) updates.title_es = esFm.title;
+          needsUpdate = true;
+        }
+        if (existing.status !== 'published') {
+          updates.status = 'published';
+          updates.approved_at = existing.approved_at || publishedAt;
+          needsUpdate = true;
+        }
+
+        if (needsUpdate) {
+          db.update(slug, updates);
+          updated++;
+          details.push({ slug, action: 'updated', fields: Object.keys(updates) });
+        } else {
+          skipped++;
+          details.push({ slug, action: 'skipped', reason: 'already complete' });
+        }
+      }
     }
 
-    res.json({ imported, skipped, slugs: importedSlugs });
+    res.json({ imported, updated, skipped, details });
   } catch (err) {
     console.error('sync-published error:', err);
     res.status(500).json({ error: err.message });
