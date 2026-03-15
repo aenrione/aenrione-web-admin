@@ -403,6 +403,10 @@
         <button @click="editTab='content'" :class="editTab==='content'?'border-b-2 border-blue-600 text-blue-700':'text-gray-500'" class="py-2 text-sm font-medium">Content</button>
         <button @click="editTab='seo'" :class="editTab==='seo'?'border-b-2 border-blue-600 text-blue-700':'text-gray-500'" class="py-2 text-sm font-medium">SEO &amp; Meta</button>
         <button @click="editTab='history'; loadVersions(editing?.slug)" :class="editTab==='history'?'border-b-2 border-blue-600 text-blue-700':'text-gray-500'" class="py-2 text-sm font-medium">History</button>
+        <button @click="editTab='feedback'" :class="editTab==='feedback'?'border-b-2 border-blue-600 text-blue-700':'text-gray-500'" class="py-2 text-sm font-medium flex items-center gap-1">
+          Feedback
+          <span x-show="feedbackItems.length > 0" class="bg-blue-600 text-white text-xs rounded-full px-1.5 py-0.5 leading-none" x-text="feedbackItems.length"></span>
+        </button>
       </div>
 
       <!-- Modal body -->
@@ -546,6 +550,95 @@
                 </button>
               </div>
             </template>
+          </div>
+        </div>
+
+        <!-- FEEDBACK TAB -->
+        <div x-show="editTab==='feedback'" class="p-6">
+
+          <!-- Loading -->
+          <div x-show="feedbackLoading" class="text-sm text-gray-400 py-4 text-center">Loading feedback...</div>
+
+          <!-- Empty state -->
+          <div x-show="!feedbackLoading && feedbackItems.length === 0 && feedbackReviews.length === 0"
+            class="text-sm text-gray-400 py-8 text-center flex flex-col items-center gap-2">
+            <span class="text-3xl">✨</span>
+            <p>No feedback yet for this draft.</p>
+            <p class="text-xs text-gray-300">Use <code>feedback-cli.py</code> or the API to add feedback items.</p>
+          </div>
+
+          <!-- Content when feedback exists -->
+          <div x-show="!feedbackLoading && (feedbackItems.length > 0 || feedbackReviews.length > 0)" class="flex flex-col gap-4">
+
+            <!-- Score + Apply All row -->
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <template x-if="lastReviewScore() !== null">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-sm font-medium text-gray-600">Score:</span>
+                    <span class="text-lg font-bold"
+                      :class="lastReviewScore() >= 8 ? 'text-green-600' : lastReviewScore() >= 5 ? 'text-yellow-600' : 'text-red-600'"
+                      x-text="lastReviewScore() + '/10'"></span>
+                    <span class="text-xs text-gray-400" x-show="feedbackReviews[0]?.summary" x-text="'— ' + feedbackReviews[0]?.summary"></span>
+                  </div>
+                </template>
+                <span x-show="lastReviewScore() === null" class="text-xs text-gray-400">No review score yet</span>
+              </div>
+              <button x-show="feedbackItems.length > 1"
+                @click="applyAllFeedbackWithAI()"
+                :disabled="feedbackApplyingAll"
+                class="text-xs px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 font-medium flex items-center gap-1 transition-colors">
+                <span x-show="!feedbackApplyingAll">⚡ Apply All</span>
+                <span x-show="feedbackApplyingAll">Applying...</span>
+              </button>
+            </div>
+
+            <!-- Feedback items list -->
+            <div x-show="feedbackItems.length > 0" class="flex flex-col gap-2">
+              <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Feedback Items</h3>
+              <template x-for="item in feedbackItems" :key="item.id">
+                <div class="border rounded-xl p-3 flex flex-col gap-2"
+                  :class="item.severity === 'high' ? 'border-red-200 bg-red-50' : item.severity === 'medium' ? 'border-yellow-200 bg-yellow-50' : 'border-green-200 bg-green-50'">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-xs font-semibold px-2 py-0.5 rounded-full border"
+                        :class="feedbackSeverityClass(item.severity)"
+                        x-text="item.severity"></span>
+                      <span class="text-xs font-medium px-2 py-0.5 rounded-full"
+                        :class="feedbackCategoryClass(item.category)"
+                        x-text="item.category"></span>
+                      <span class="text-xs text-gray-400" x-text="'by ' + item.created_by"></span>
+                    </div>
+                    <button
+                      @click="applyFeedbackWithAI(item)"
+                      :disabled="feedbackApplying === item.id || feedbackApplyingAll"
+                      class="flex-shrink-0 text-xs px-2.5 py-1 bg-white border border-gray-200 rounded-lg hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600 disabled:opacity-50 transition-colors whitespace-nowrap">
+                      <span x-show="feedbackApplying !== item.id">✨ Apply</span>
+                      <span x-show="feedbackApplying === item.id">Applying...</span>
+                    </button>
+                  </div>
+                  <p class="text-sm text-gray-800" x-text="item.note"></p>
+                  <p x-show="item.suggestion" class="text-xs text-gray-500 italic border-l-2 border-gray-300 pl-2" x-text="'→ ' + item.suggestion"></p>
+                </div>
+              </template>
+            </div>
+
+            <!-- Reviews -->
+            <div x-show="feedbackReviews.length > 0" class="flex flex-col gap-2">
+              <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Reviews</h3>
+              <template x-for="rv in feedbackReviews" :key="rv.id">
+                <div class="border border-gray-200 bg-white rounded-xl p-3 flex flex-col gap-1">
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-sm"
+                      :class="rv.overall_score >= 8 ? 'text-green-600' : rv.overall_score >= 5 ? 'text-yellow-600' : 'text-red-600'"
+                      x-text="rv.overall_score ? '⭐ ' + rv.overall_score + '/10' : '(no score)'"></span>
+                    <span class="text-xs text-gray-400" x-text="'by ' + rv.reviewed_by + ' · ' + new Date(rv.reviewed_at).toLocaleDateString()"></span>
+                  </div>
+                  <p x-show="rv.summary" class="text-sm text-gray-700" x-text="rv.summary"></p>
+                </div>
+              </template>
+            </div>
+
           </div>
         </div>
 

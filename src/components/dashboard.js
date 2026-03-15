@@ -1,4 +1,4 @@
-import { drafts as draftsApi, github as githubApi, render as renderApi, readFileAsDataURL, ai as aiApi } from '../api.js';
+import { drafts as draftsApi, github as githubApi, render as renderApi, readFileAsDataURL, ai as aiApi, feedback as feedbackApi } from '../api.js';
 import {
   wordCount, readTime, highlight, renderWithEmbeds,
   STATUS_COLORS, STATUS_COLORS_LIGHT, KANBAN_COL_COLORS, STATUSES,
@@ -44,6 +44,14 @@ export function dashboard() {
     // Version history
     versions: [],
     versionsLoading: false,
+
+    // Feedback panel
+    feedbackItems: [],
+    feedbackReviews: [],
+    feedbackLoading: false,
+    feedbackOpen: false,
+    feedbackApplying: null,  // slug of item being applied
+    feedbackApplyingAll: false,
 
     // New draft modal
     newDraftOpen: false,
@@ -253,6 +261,10 @@ export function dashboard() {
       this.editLang = 'en';
       this.saveStatus = 'idle';
       this.versions = [];
+      this.feedbackItems = [];
+      this.feedbackReviews = [];
+      this.feedbackOpen = false;
+      this.loadFeedback(post.slug);
       this.editForm = {
         title_en:       post.title_en || '',
         title_es:       post.title_es || '',
@@ -516,6 +528,117 @@ export function dashboard() {
         this.publishResult = { ok: false, message: 'Publish failed: ' + err.message };
       } finally {
         this.publishLoading = false;
+      }
+    },
+
+    // ── Feedback ──
+    async loadFeedback(slug) {
+      if (!slug) return;
+      this.feedbackLoading = true;
+      try {
+        const data = await feedbackApi.get(slug);
+        this.feedbackItems   = data.feedback || [];
+        this.feedbackReviews = data.reviews  || [];
+      } catch {
+        this.feedbackItems = [];
+        this.feedbackReviews = [];
+      } finally {
+        this.feedbackLoading = false;
+      }
+    },
+
+    feedbackSeverityClass(severity) {
+      if (severity === 'high')   return 'bg-red-100 text-red-700 border-red-200';
+      if (severity === 'medium') return 'bg-yellow-100 text-yellow-700 border-yellow-200';
+      return 'bg-green-100 text-green-700 border-green-200';
+    },
+
+    feedbackCategoryClass(category) {
+      const map = {
+        tone:        'bg-purple-100 text-purple-700',
+        redundancy:  'bg-orange-100 text-orange-700',
+        structure:   'bg-blue-100   text-blue-700',
+        engagement:  'bg-pink-100   text-pink-700',
+        humanness:   'bg-teal-100   text-teal-700',
+        other:       'bg-gray-100   text-gray-700',
+      };
+      return map[category] || 'bg-gray-100 text-gray-700';
+    },
+
+    lastReviewScore() {
+      if (!this.feedbackReviews.length) return null;
+      return this.feedbackReviews[0].overall_score;
+    },
+
+    async applyFeedbackWithAI(item) {
+      if (!this.editing) return;
+      this.feedbackApplying = item.id;
+      try {
+        const lang = this.editLang;
+        const contentKey = lang === 'es' ? 'content_es' : 'content_en';
+        const instruction = `Apply this feedback to the post content:
+Category: ${item.category} | Severity: ${item.severity}
+Note: ${item.note}${item.suggestion ? '\nSuggestion: ' + item.suggestion : ''}
+
+Current content:
+\`\`\`markdown
+${this.editForm[contentKey] || '(empty)'}
+\`\`\`
+
+Return the improved content wrapped in <updated_content>...</updated_content>.`;
+
+        const data = await aiApi.chat({
+          message: instruction,
+          slug: this.editing.slug,
+          lang,
+        });
+        if (data.updatedContent) {
+          this.editForm[contentKey] = data.updatedContent;
+          this.updatePreview(lang);
+          this.scheduleAutosave();
+        }
+      } catch (err) {
+        alert('AI apply failed: ' + err.message);
+      } finally {
+        this.feedbackApplying = null;
+      }
+    },
+
+    async applyAllFeedbackWithAI() {
+      if (!this.editing || !this.feedbackItems.length) return;
+      this.feedbackApplyingAll = true;
+      try {
+        const lang = this.editLang;
+        const contentKey = lang === 'es' ? 'content_es' : 'content_en';
+        const allFeedback = this.feedbackItems.map((f, i) =>
+          `${i + 1}. [${f.category}/${f.severity}] ${f.note}${f.suggestion ? ' → ' + f.suggestion : ''}`
+        ).join('\n');
+
+        const instruction = `Apply ALL of the following feedback items to the post content:
+
+${allFeedback}
+
+Current content:
+\`\`\`markdown
+${this.editForm[contentKey] || '(empty)'}
+\`\`\`
+
+Return the improved content wrapped in <updated_content>...</updated_content>.`;
+
+        const data = await aiApi.chat({
+          message: instruction,
+          slug: this.editing.slug,
+          lang,
+        });
+        if (data.updatedContent) {
+          this.editForm[contentKey] = data.updatedContent;
+          this.updatePreview(lang);
+          this.scheduleAutosave();
+        }
+      } catch (err) {
+        alert('AI apply all failed: ' + err.message);
+      } finally {
+        this.feedbackApplyingAll = false;
       }
     },
 

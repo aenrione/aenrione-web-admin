@@ -11,6 +11,7 @@ dist/
 
 # SQLite database (runtime data, not source)
 data/
+feedback.db
 
 # Draft JSON backups (source of truth is SQLite)
 drafts/
@@ -32,3 +33,4 @@ npm-debug.log*
 # Temp
 *.tmp
 *.bak
+server.js

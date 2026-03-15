@@ -22,7 +22,7 @@ import os
 import sys
 from datetime import datetime, timezone
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "feedback.db")
+DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "drafts.db")
 
 VALID_CATEGORIES = {"tone", "redundancy", "structure", "engagement", "humanness", "other"}
 VALID_SEVERITIES = {"low", "medium", "high"}
@@ -35,7 +35,7 @@ VALID_SEVERITIES = {"low", "medium", "high"}
 def get_conn(db_path=DB_PATH):
     if not os.path.exists(db_path):
         print(f"[ERROR] Database not found: {db_path}", file=sys.stderr)
-        print("  Run: python3 init_db.py", file=sys.stderr)
+        print("  The server must be started at least once to create the DB.", file=sys.stderr)
         sys.exit(1)
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
@@ -43,13 +43,12 @@ def get_conn(db_path=DB_PATH):
     return conn
 
 
-def get_post_id(conn, slug):
-    row = conn.execute("SELECT id FROM posts WHERE slug = ?", (slug,)).fetchone()
+def assert_slug_exists(conn, slug):
+    row = conn.execute("SELECT 1 FROM drafts WHERE slug = ?", (slug,)).fetchone()
     if row is None:
-        print(f"[ERROR] Post not found: '{slug}'", file=sys.stderr)
+        print(f"[ERROR] Draft not found: '{slug}'", file=sys.stderr)
         print("  Use 'list-posts' to see available slugs.", file=sys.stderr)
         sys.exit(1)
-    return row["id"]
 
 
 # ─────────────────────────────────────────────
@@ -57,19 +56,9 @@ def get_post_id(conn, slug):
 # ─────────────────────────────────────────────
 
 def cmd_add_post(args):
-    conn = get_conn()
-    try:
-        conn.execute(
-            "INSERT INTO posts (slug, title, url, fetched_at) VALUES (?, ?, ?, ?)",
-            (args.slug, args.title, args.url, datetime.now(timezone.utc).isoformat())
-        )
-        conn.commit()
-        print(f"[OK] Post added: {args.slug}")
-    except sqlite3.IntegrityError:
-        print(f"[ERROR] Post already exists: '{args.slug}'", file=sys.stderr)
-        sys.exit(1)
-    finally:
-        conn.close()
+    """No-op in the new schema: drafts are managed by the Node.js server."""
+    print("[INFO] In the new schema, posts/drafts are managed by the Node.js server.")
+    print("       Use the dashboard to create drafts, then add feedback with 'add-feedback'.")
 
 
 def cmd_add_feedback(args):
@@ -81,12 +70,13 @@ def cmd_add_feedback(args):
         sys.exit(1)
 
     conn = get_conn()
-    post_id = get_post_id(conn, args.slug)
+    assert_slug_exists(conn, args.slug)
     suggestion = args.suggestion if args.suggestion else None
+    now = datetime.now(timezone.utc).isoformat()
     conn.execute(
-        """INSERT INTO feedback (post_id, category, severity, note, suggestion)
-           VALUES (?, ?, ?, ?, ?)""",
-        (post_id, args.category, args.severity, args.note, suggestion)
+        """INSERT INTO post_feedback (slug, category, severity, note, suggestion, created_at, created_by)
+           VALUES (?, ?, ?, ?, ?, ?, 'robin')""",
+        (args.slug, args.category, args.severity, args.note, suggestion, now)
     )
     conn.commit()
     conn.close()
@@ -100,11 +90,12 @@ def cmd_add_review(args):
         sys.exit(1)
 
     conn = get_conn()
-    post_id = get_post_id(conn, args.slug)
+    assert_slug_exists(conn, args.slug)
+    now = datetime.now(timezone.utc).isoformat()
     conn.execute(
-        """INSERT INTO reviews (post_id, overall_score, summary)
-           VALUES (?, ?, ?)""",
-        (post_id, score, args.summary)
+        """INSERT INTO post_reviews (slug, overall_score, summary, reviewed_at, reviewed_by)
+           VALUES (?, ?, ?, ?, 'robin')""",
+        (args.slug, score, args.summary, now)
     )
     conn.commit()
     conn.close()
@@ -114,48 +105,46 @@ def cmd_add_review(args):
 def cmd_list_posts(args):
     conn = get_conn()
     rows = conn.execute("""
-        SELECT p.slug, p.title, p.url, p.lang,
+        SELECT d.slug, d.title_en AS title,
                COUNT(DISTINCT f.id) AS feedback_count,
                COUNT(DISTINCT r.id) AS review_count,
                ROUND(AVG(r.overall_score), 1) AS avg_score
-        FROM posts p
-        LEFT JOIN feedback f ON f.post_id = p.id
-        LEFT JOIN reviews r ON r.post_id = p.id
-        GROUP BY p.id
-        ORDER BY p.slug
+        FROM drafts d
+        LEFT JOIN post_feedback f ON f.slug = d.slug
+        LEFT JOIN post_reviews  r ON r.slug  = d.slug
+        GROUP BY d.slug
+        ORDER BY d.slug
     """).fetchall()
     conn.close()
 
     if not rows:
-        print("No posts registered yet.")
+        print("No drafts found.")
         return
 
-    print(f"\n{'SLUG':<40} {'TITLE':<35} {'FB':>4} {'REV':>4} {'AVG':>5}  URL")
-    print("─" * 110)
+    print(f"\n{'SLUG':<40} {'TITLE':<35} {'FB':>4} {'REV':>4} {'AVG':>5}")
+    print("─" * 95)
     for r in rows:
         avg = str(r["avg_score"]) if r["avg_score"] else "—"
         title = (r["title"] or "")[:33]
-        print(f"{r['slug']:<40} {title:<35} {r['feedback_count']:>4} {r['review_count']:>4} {avg:>5}  {r['url'] or ''}")
+        print(f"{r['slug']:<40} {title:<35} {r['feedback_count']:>4} {r['review_count']:>4} {avg:>5}")
     print()
 
 
 def cmd_show(args):
     conn = get_conn()
-    post = conn.execute("SELECT * FROM posts WHERE slug = ?", (args.slug,)).fetchone()
+    post = conn.execute("SELECT slug, title_en FROM drafts WHERE slug = ?", (args.slug,)).fetchone()
     if post is None:
-        print(f"[ERROR] Post not found: '{args.slug}'", file=sys.stderr)
+        print(f"[ERROR] Draft not found: '{args.slug}'", file=sys.stderr)
         sys.exit(1)
 
     print(f"\n{'='*60}")
-    print(f"  POST: {post['slug']}")
-    print(f"  Title: {post['title']}")
-    print(f"  URL:   {post['url']}")
-    print(f"  Lang:  {post['lang']}")
+    print(f"  DRAFT: {post['slug']}")
+    print(f"  Title: {post['title_en']}")
     print(f"{'='*60}")
 
     feedbacks = conn.execute(
-        "SELECT * FROM feedback WHERE post_id = ? ORDER BY created_at DESC",
-        (post["id"],)
+        "SELECT * FROM post_feedback WHERE slug = ? ORDER BY created_at DESC",
+        (post["slug"],)
     ).fetchall()
 
     print(f"\n  FEEDBACK ({len(feedbacks)} entries):")
@@ -171,8 +160,8 @@ def cmd_show(args):
         print("  (none)")
 
     reviews = conn.execute(
-        "SELECT * FROM reviews WHERE post_id = ? ORDER BY reviewed_at DESC",
-        (post["id"],)
+        "SELECT * FROM post_reviews WHERE slug = ? ORDER BY reviewed_at DESC",
+        (post["slug"],)
     ).fetchall()
 
     print(f"\n  REVIEWS ({len(reviews)} entries):")
@@ -191,15 +180,15 @@ def cmd_show(args):
 def cmd_report(args):
     conn = get_conn()
 
-    total_posts = conn.execute("SELECT COUNT(*) FROM posts").fetchone()[0]
-    total_feedback = conn.execute("SELECT COUNT(*) FROM feedback").fetchone()[0]
-    total_reviews = conn.execute("SELECT COUNT(*) FROM reviews").fetchone()[0]
-    avg_score = conn.execute("SELECT ROUND(AVG(overall_score),2) FROM reviews").fetchone()[0]
+    total_drafts   = conn.execute("SELECT COUNT(*) FROM drafts").fetchone()[0]
+    total_feedback = conn.execute("SELECT COUNT(*) FROM post_feedback").fetchone()[0]
+    total_reviews  = conn.execute("SELECT COUNT(*) FROM post_reviews").fetchone()[0]
+    avg_score      = conn.execute("SELECT ROUND(AVG(overall_score),2) FROM post_reviews").fetchone()[0]
 
     print(f"\n{'='*50}")
     print("  FEEDBACK SYSTEM — GENERAL REPORT")
     print(f"{'='*50}")
-    print(f"  Posts registered : {total_posts}")
+    print(f"  Total drafts     : {total_drafts}")
     print(f"  Total feedback   : {total_feedback}")
     print(f"  Total reviews    : {total_reviews}")
     print(f"  Average score    : {avg_score or '—'}")
@@ -207,7 +196,7 @@ def cmd_report(args):
     print("\n  Feedback by category:")
     rows = conn.execute("""
         SELECT category, COUNT(*) as cnt
-        FROM feedback GROUP BY category ORDER BY cnt DESC
+        FROM post_feedback GROUP BY category ORDER BY cnt DESC
     """).fetchall()
     for r in rows:
         print(f"    {r['category']:<15} {r['cnt']}")
@@ -215,16 +204,16 @@ def cmd_report(args):
     print("\n  Feedback by severity:")
     rows = conn.execute("""
         SELECT severity, COUNT(*) as cnt
-        FROM feedback GROUP BY severity ORDER BY cnt DESC
+        FROM post_feedback GROUP BY severity ORDER BY cnt DESC
     """).fetchall()
     for r in rows:
         print(f"    {r['severity']:<10} {r['cnt']}")
 
-    print("\n  Top posts by feedback count:")
+    print("\n  Top drafts by feedback count:")
     rows = conn.execute("""
-        SELECT p.slug, COUNT(f.id) as cnt
-        FROM posts p LEFT JOIN feedback f ON f.post_id = p.id
-        GROUP BY p.id ORDER BY cnt DESC LIMIT 5
+        SELECT d.slug, COUNT(f.id) as cnt
+        FROM drafts d LEFT JOIN post_feedback f ON f.slug = d.slug
+        GROUP BY d.slug ORDER BY cnt DESC LIMIT 5
     """).fetchall()
     for r in rows:
         print(f"    {r['slug']:<40} {r['cnt']} feedback")
@@ -236,9 +225,9 @@ def cmd_report(args):
 def cmd_export_json(args):
     conn = get_conn()
 
-    posts = [dict(r) for r in conn.execute("SELECT * FROM posts").fetchall()]
-    feedbacks = [dict(r) for r in conn.execute("SELECT * FROM feedback").fetchall()]
-    reviews = [dict(r) for r in conn.execute("SELECT * FROM reviews").fetchall()]
+    drafts_list = [dict(r) for r in conn.execute("SELECT slug, title_en, title_es, status FROM drafts").fetchall()]
+    feedbacks   = [dict(r) for r in conn.execute("SELECT * FROM post_feedback").fetchall()]
+    reviews     = [dict(r) for r in conn.execute("SELECT * FROM post_reviews").fetchall()]
     conn.close()
 
     out_path = args.output if args.output else os.path.join(
@@ -248,7 +237,7 @@ def cmd_export_json(args):
 
     data = {
         "exported_at": datetime.now(timezone.utc).isoformat(),
-        "posts": posts,
+        "drafts": drafts_list,
         "feedback": feedbacks,
         "reviews": reviews,
     }
@@ -257,7 +246,7 @@ def cmd_export_json(args):
         json.dump(data, f, ensure_ascii=False, indent=2)
 
     print(f"[OK] Exported to: {out_path}")
-    print(f"     Posts: {len(posts)}, Feedback: {len(feedbacks)}, Reviews: {len(reviews)}")
+    print(f"     Drafts: {len(drafts_list)}, Feedback: {len(feedbacks)}, Reviews: {len(reviews)}")
 
 
 # ─────────────────────────────────────────────

@@ -40,6 +40,29 @@ db.exec(`
   )
 `);
 
+// Feedback tables (migrated into main DB)
+db.exec(`
+  CREATE TABLE IF NOT EXISTS post_feedback (
+    id         INTEGER PRIMARY KEY,
+    slug       TEXT NOT NULL REFERENCES drafts(slug) ON DELETE CASCADE,
+    category   TEXT NOT NULL,
+    severity   TEXT NOT NULL,
+    note       TEXT NOT NULL,
+    suggestion TEXT,
+    created_at TEXT NOT NULL,
+    created_by TEXT NOT NULL DEFAULT 'robin'
+  );
+
+  CREATE TABLE IF NOT EXISTS post_reviews (
+    id            INTEGER PRIMARY KEY,
+    slug          TEXT NOT NULL REFERENCES drafts(slug) ON DELETE CASCADE,
+    overall_score INTEGER,
+    summary       TEXT,
+    reviewed_at   TEXT NOT NULL,
+    reviewed_by   TEXT NOT NULL DEFAULT 'robin'
+  );
+`);
+
 function parseDraft(row) {
   if (!row) return null;
   return {

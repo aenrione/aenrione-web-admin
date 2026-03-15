@@ -53,6 +53,15 @@ export const ai = {
   inline:    (body) => request('POST', '/inline-ai', body),
 };
 
+// ── Feedback ───────────────────────────────────────────────────────────────────
+export const feedback = {
+  getAll:     ()                 => request('GET',    '/feedback'),
+  get:        (slug)             => request('GET',    `/feedback/${slug}`),
+  add:        (slug, body)       => request('POST',   `/feedback/${slug}`, body),
+  addReview:  (slug, body)       => request('POST',   `/feedback/${slug}/review`, body),
+  deleteAll:  (slug)             => request('DELETE', `/feedback/${slug}`),
+};
+
 // ── Image upload helper ────────────────────────────────────────────────────────
 export function readFileAsDataURL(file) {
   return new Promise((resolve, reject) => {

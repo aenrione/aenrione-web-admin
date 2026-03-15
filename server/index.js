@@ -28,6 +28,7 @@ if (IS_PROD) {
 app.use('/api/drafts',     require('./routes/drafts'));
 app.use('/api/github',     require('./routes/github'));
 app.use('/api/render',     require('./routes/render'));
+app.use('/api/feedback',   require('./routes/feedback'));
 app.use('/api',            require('./routes/ai'));   // handles /api/chat and /api/inline-ai
 
 // ── SPA fallback for production ───────────────────────────────────────────────
