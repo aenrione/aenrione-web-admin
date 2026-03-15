@@ -1,6 +1,25 @@
 const express = require('express');
 const router = express.Router();
-const { db } = require('../db');
+const { execFile } = require('child_process');
+const dbModule = require('../db');
+const { db } = dbModule;
+
+const OPENCLAW_BIN = '/home/linuxbrew/.linuxbrew/bin/openclaw';
+
+function runOpenClaw(args, opts = {}) {
+  return new Promise((resolve, reject) => {
+    execFile(OPENCLAW_BIN, args, { maxBuffer: 10 * 1024 * 1024, ...opts }, (err, stdout) => {
+      if (err) return reject(err);
+      try {
+        const result = JSON.parse(stdout);
+        const text = result?.result?.payloads?.[0]?.text || '';
+        resolve(text);
+      } catch {
+        reject(new Error('Failed to parse openclaw response'));
+      }
+    });
+  });
+}
 
 // Prepared statements (lazy, created on first use)
 let stmts = null;
@@ -105,6 +124,96 @@ router.post('/:slug/review', (req, res) => {
     const reviews = s.listReviews.all(slug);
     res.status(201).json({ slug, reviews });
   } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── POST /api/feedback/:slug/generate ── AI-generated feedback
+router.post('/:slug/generate', async (req, res) => {
+  try {
+    const { slug } = req.params;
+    const s = getStmts();
+
+    if (!s.slugExists.get(slug)) {
+      return res.status(404).json({ error: `Draft not found: ${slug}` });
+    }
+
+    const draft = dbModule.getOne(slug);
+    if (!draft) return res.status(404).json({ error: 'Draft not found' });
+
+    const title = draft.title_en || draft.title_es || slug;
+    const content = draft.content_en || draft.content_es || '';
+
+    if (!content.trim()) {
+      return res.status(400).json({ error: 'Draft has no content to analyze' });
+    }
+
+    const prompt = `Eres un editor experto. Analiza este post de blog y genera feedback estructurado para mejorarlo.
+
+Título: ${title}
+Contenido:
+${content}
+
+Genera entre 3-8 items de feedback en formato JSON array:
+[
+  {
+    "category": "tone|redundancy|structure|engagement|humanness|other",
+    "severity": "low|medium|high",
+    "note": "descripción del problema específico con cita del texto si aplica",
+    "suggestion": "cómo mejorarlo concretamente"
+  }
+]
+
+Criterios de análisis:
+- humanness: ¿suena a humano o a robot?
+- redundancy: ¿hay repetición innecesaria?
+- engagement: ¿engancha al lector? ¿el intro es fuerte?
+- tone: ¿el tono es consistente y apropiado?
+- structure: ¿la estructura fluye bien? ¿headers útiles?
+
+Responde SOLO el JSON array, sin markdown ni explicaciones.`;
+
+    const text = await runOpenClaw(
+      ['agent', '--agent', 'blog', '--message', prompt, '--json', '--timeout', '120'],
+      { timeout: 130000 }
+    );
+
+    // Extract JSON array from AI response
+    let items;
+    try {
+      const jsonMatch = text.match(/\[[\s\S]*\]/);
+      if (!jsonMatch) throw new Error('No JSON array in AI response');
+      items = JSON.parse(jsonMatch[0]);
+    } catch (parseErr) {
+      console.error('Failed to parse AI response:', text);
+      return res.status(500).json({ error: 'Failed to parse AI response as JSON', raw: text.slice(0, 500) });
+    }
+
+    if (!Array.isArray(items)) {
+      return res.status(500).json({ error: 'AI response is not a JSON array' });
+    }
+
+    const now = new Date().toISOString();
+    const created = [];
+
+    for (const item of items) {
+      const { category, severity, note, suggestion } = item;
+      if (!category || !severity || !note) continue;
+      s.insertFeedback.run(slug, category, severity, note, suggestion || null, now, 'ai-generated');
+      created.push({
+        slug,
+        category,
+        severity,
+        note,
+        suggestion: suggestion || null,
+        created_by: 'ai-generated',
+        created_at: now,
+      });
+    }
+
+    res.status(201).json({ slug, generated: created.length, feedback: created });
+  } catch (err) {
+    console.error('Generate feedback error:', err);
     res.status(500).json({ error: err.message });
   }
 });

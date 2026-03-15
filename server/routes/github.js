@@ -114,6 +114,80 @@ router.post('/publish/:slug', async (req, res) => {
   }
 });
 
+// POST /api/github/sync-published - sync published posts from blog repo into drafts DB
+router.post('/sync-published', async (req, res) => {
+  try {
+    const BLOG_DIR = 'src/content/posts';
+    const files = await github.listDir(BLOG_DIR);
+    const blogFiles = files.filter(f =>
+      (f.name.endsWith('.md') || f.name.endsWith('.mdx')) && f.type === 'file'
+    );
+
+    let imported = 0;
+    let skipped = 0;
+    const importedSlugs = [];
+
+    for (const file of blogFiles) {
+      const { content, exists } = await github.getFile(file.path);
+      if (!exists || !content) { skipped++; continue; }
+
+      const fm = parseFrontmatter(content);
+
+      // Determine slug and lang from filename or frontmatter lang field
+      const name = file.name.replace(/\.(md|mdx)$/, '');
+      const fmLang = fm.lang || '';
+      const isEN = name.startsWith('en-') || fmLang === 'en';
+      const lang = fmLang || (isEN ? 'en' : 'es');
+      const slug = name.startsWith('en-') ? name.slice(3) : name;
+
+      // Skip if slug already exists in drafts (don't overwrite)
+      if (db.slugExists(slug)) {
+        skipped++;
+        continue;
+      }
+
+      // Extract body (content after frontmatter)
+      const bodyMatch = content.match(/^---[\s\S]*?---\n?([\s\S]*)$/);
+      const body = bodyMatch ? bodyMatch[1].trim() : '';
+
+      const tags = Array.isArray(fm.tags) ? fm.tags : (fm.tags ? [fm.tags] : []);
+      const now = new Date().toISOString();
+      const publishedAt = fm.published
+        ? new Date(fm.published).toISOString()
+        : now;
+
+      db.insert({
+        slug,
+        title_en: lang === 'en' ? (fm.title || slug) : '',
+        title_es: lang === 'es' ? (fm.title || slug) : '',
+        description: fm.description || '',
+        key_points: [],
+        tags,
+        tone: 'technical',
+        status: 'published',
+        content_en: lang === 'en' ? body : '',
+        content_es: lang === 'es' ? body : '',
+        seo_title_en: '',
+        seo_title_es: '',
+        seo_desc_en: '',
+        seo_desc_es: '',
+        og_image: fm.image || '',
+        created_at: publishedAt,
+        updated_at: now,
+        approved_at: publishedAt,
+      });
+
+      imported++;
+      importedSlugs.push(slug);
+    }
+
+    res.json({ imported, skipped, slugs: importedSlugs });
+  } catch (err) {
+    console.error('sync-published error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // POST /api/github/images/upload - upload an image to public/images/ in repo
 router.post('/images/upload', async (req, res) => {
   try {

@@ -30,10 +30,36 @@
         Published
       </button>
     </nav>
-    <button @click="newDraftOpen=true"
-      class="bg-blue-600 hover:bg-blue-700 text-white text-sm px-3 py-1.5 rounded-md font-medium transition-colors">
-      + New Draft
-    </button>
+    <div class="flex items-center gap-2">
+      <!-- Sync Published Posts -->
+      <div class="relative">
+        <button @click="syncPublishedPosts()"
+          :disabled="syncLoading"
+          class="text-sm px-3 py-1.5 rounded-md font-medium transition-colors border border-gray-200 text-gray-600 hover:bg-gray-100 disabled:opacity-50 flex items-center gap-1">
+          <span x-show="!syncLoading">⬇️ Sync Posts</span>
+          <span x-show="syncLoading">Syncing...</span>
+        </button>
+        <!-- Sync result tooltip -->
+        <div x-show="syncResult" x-cloak
+          class="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg px-3 py-2 text-xs z-50 whitespace-nowrap">
+          <template x-if="syncResult && !syncResult.error">
+            <span class="text-green-700">
+              ✅ <span x-text="syncResult.imported"></span> imported,
+              <span x-text="syncResult.skipped"></span> skipped
+            </span>
+          </template>
+          <template x-if="syncResult && syncResult.error">
+            <span class="text-red-600" x-text="'❌ ' + syncResult.error"></span>
+          </template>
+          <button @click="syncResult=null" class="ml-2 text-gray-400 hover:text-gray-600">&times;</button>
+        </div>
+      </div>
+
+      <button @click="newDraftOpen=true"
+        class="bg-blue-600 hover:bg-blue-700 text-white text-sm px-3 py-1.5 rounded-md font-medium transition-colors">
+        + New Draft
+      </button>
+    </div>
   </header>
 
   <!-- ── Stats Bar ─────────────────────────────────────────────────────── -->
@@ -556,6 +582,17 @@
         <!-- FEEDBACK TAB -->
         <div x-show="editTab==='feedback'" class="p-6">
 
+          <!-- Header row with Generate Feedback button -->
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-semibold text-gray-700">Feedback</h2>
+            <button @click="generateFeedback()"
+              :disabled="feedbackGenerating || feedbackLoading"
+              class="text-sm px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg disabled:opacity-50 font-medium flex items-center gap-1 transition-colors">
+              <span x-show="!feedbackGenerating">🔍 Generate Feedback</span>
+              <span x-show="feedbackGenerating">Generating...</span>
+            </button>
+          </div>
+
           <!-- Loading -->
           <div x-show="feedbackLoading" class="text-sm text-gray-400 py-4 text-center">Loading feedback...</div>
 
@@ -564,7 +601,7 @@
             class="text-sm text-gray-400 py-8 text-center flex flex-col items-center gap-2">
             <span class="text-3xl">✨</span>
             <p>No feedback yet for this draft.</p>
-            <p class="text-xs text-gray-300">Use <code>feedback-cli.py</code> or the API to add feedback items.</p>
+            <p class="text-xs text-gray-300">Click "🔍 Generate Feedback" to auto-generate with AI, or use the API.</p>
           </div>
 
           <!-- Content when feedback exists -->

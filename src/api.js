@@ -34,12 +34,13 @@ export const drafts = {
 
 // ── GitHub ─────────────────────────────────────────────────────────────────────
 export const github = {
-  listPosts:     ()            => request('GET',    '/github/posts'),
-  getPost:       (path)        => request('GET',    `/github/post?path=${encodeURIComponent(path)}`),
-  savePost:      (body)        => request('PUT',    '/github/post', body),
-  updateImage:   (body)        => request('PATCH',  '/github/post/image', body),
-  publish:       (slug)        => request('POST',   `/github/publish/${slug}`),
-  uploadImage:   (body)        => request('POST',   '/github/images/upload', body),
+  listPosts:      ()            => request('GET',    '/github/posts'),
+  getPost:        (path)        => request('GET',    `/github/post?path=${encodeURIComponent(path)}`),
+  savePost:       (body)        => request('PUT',    '/github/post', body),
+  updateImage:    (body)        => request('PATCH',  '/github/post/image', body),
+  publish:        (slug)        => request('POST',   `/github/publish/${slug}`),
+  uploadImage:    (body)        => request('POST',   '/github/images/upload', body),
+  syncPublished:  ()            => request('POST',   '/github/sync-published'),
 };
 
 // ── Render ─────────────────────────────────────────────────────────────────────
@@ -60,6 +61,7 @@ export const feedback = {
   add:        (slug, body)       => request('POST',   `/feedback/${slug}`, body),
   addReview:  (slug, body)       => request('POST',   `/feedback/${slug}/review`, body),
   deleteAll:  (slug)             => request('DELETE', `/feedback/${slug}`),
+  generate:   (slug)             => request('POST',   `/feedback/${slug}/generate`),
 };
 
 // ── Image upload helper ────────────────────────────────────────────────────────

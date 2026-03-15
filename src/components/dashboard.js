@@ -45,6 +45,10 @@ export function dashboard() {
     versions: [],
     versionsLoading: false,
 
+    // Sync published posts
+    syncLoading: false,
+    syncResult: null,
+
     // Feedback panel
     feedbackItems: [],
     feedbackReviews: [],
@@ -52,6 +56,7 @@ export function dashboard() {
     feedbackOpen: false,
     feedbackApplying: null,  // slug of item being applied
     feedbackApplyingAll: false,
+    feedbackGenerating: false,
 
     // New draft modal
     newDraftOpen: false,
@@ -531,6 +536,25 @@ export function dashboard() {
       }
     },
 
+    // ── Sync Published ──
+    async syncPublishedPosts() {
+      if (this.syncLoading) return;
+      this.syncLoading = true;
+      this.syncResult = null;
+      try {
+        const result = await githubApi.syncPublished();
+        this.syncResult = result;
+        if (result.imported > 0) {
+          // Reload drafts list so new published posts appear
+          await this.loadDrafts();
+        }
+      } catch (err) {
+        this.syncResult = { error: err.message };
+      } finally {
+        this.syncLoading = false;
+      }
+    },
+
     // ── Feedback ──
     async loadFeedback(slug) {
       if (!slug) return;
@@ -544,6 +568,27 @@ export function dashboard() {
         this.feedbackReviews = [];
       } finally {
         this.feedbackLoading = false;
+      }
+    },
+
+    async generateFeedback() {
+      if (!this.editing || this.feedbackGenerating) return;
+
+      // If feedback already exists, confirm before adding more
+      if (this.feedbackItems.length > 0) {
+        const proceed = confirm('Already has feedback. Add more?');
+        if (!proceed) return;
+      }
+
+      this.feedbackGenerating = true;
+      try {
+        const result = await feedbackApi.generate(this.editing.slug);
+        // Reload feedback panel to show new items
+        await this.loadFeedback(this.editing.slug);
+      } catch (err) {
+        alert('Generate feedback failed: ' + err.message);
+      } finally {
+        this.feedbackGenerating = false;
       }
     },
 
