@@ -36,9 +36,15 @@ db.exec(`
     og_image     TEXT NOT NULL DEFAULT '',
     created_at   TEXT NOT NULL,
     updated_at   TEXT NOT NULL,
-    approved_at  TEXT
+    approved_at  TEXT,
+    last_edited_en TEXT,
+    last_edited_es TEXT
   )
 `);
+
+// Migrations: add new columns if they don't exist (safe with try/catch)
+try { db.exec(`ALTER TABLE drafts ADD COLUMN last_edited_en TEXT`); } catch(_) {}
+try { db.exec(`ALTER TABLE drafts ADD COLUMN last_edited_es TEXT`); } catch(_) {}
 
 // Feedback tables (migrated into main DB)
 db.exec(`
@@ -92,14 +98,15 @@ const stmts = {
     INSERT INTO drafts
       (slug, title_en, title_es, description, key_points, tags, tone, status,
        content_en, content_es, seo_title_en, seo_title_es, seo_desc_en, seo_desc_es,
-       og_image, created_at, updated_at, approved_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       og_image, created_at, updated_at, approved_at, last_edited_en, last_edited_es)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `),
   update: db.prepare(`
     UPDATE drafts SET
       title_en = ?, title_es = ?, description = ?, key_points = ?, tags = ?, tone = ?,
       status = ?, content_en = ?, content_es = ?, seo_title_en = ?, seo_title_es = ?,
-      seo_desc_en = ?, seo_desc_es = ?, og_image = ?, updated_at = ?, approved_at = ?
+      seo_desc_en = ?, seo_desc_es = ?, og_image = ?, updated_at = ?, approved_at = ?,
+      last_edited_en = ?, last_edited_es = ?
     WHERE slug = ?
   `),
 };
@@ -122,7 +129,8 @@ module.exports = {
     stmts.insert.run(
       d.slug, d.title_en, d.title_es, d.description, d.key_points, d.tags, d.tone,
       d.status, d.content_en, d.content_es, d.seo_title_en, d.seo_title_es,
-      d.seo_desc_en, d.seo_desc_es, d.og_image, d.created_at, d.updated_at, d.approved_at ?? null
+      d.seo_desc_en, d.seo_desc_es, d.og_image, d.created_at, d.updated_at,
+      d.approved_at ?? null, d.last_edited_en ?? null, d.last_edited_es ?? null
     );
     return this.getOne(draft.slug);
   },
@@ -135,7 +143,8 @@ module.exports = {
       merged.title_en, merged.title_es, merged.description, merged.key_points, merged.tags,
       merged.tone, merged.status, merged.content_en, merged.content_es,
       merged.seo_title_en, merged.seo_title_es, merged.seo_desc_en, merged.seo_desc_es,
-      merged.og_image, merged.updated_at, merged.approved_at ?? null, slug
+      merged.og_image, merged.updated_at, merged.approved_at ?? null,
+      merged.last_edited_en ?? null, merged.last_edited_es ?? null, slug
     );
     return this.getOne(slug);
   },

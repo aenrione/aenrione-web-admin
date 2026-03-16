@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Blog Dashboard</title>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
   <script type="module" src="/main.js"></script>
 </head>
 <body class="bg-gray-50 text-gray-900 min-h-screen">
 
-<div x-data="dashboard" x-cloak class="min-h-screen flex flex-col">
+<div x-data="dashboard" x-cloak x-show="$store.router.view==='dashboard'" class="min-h-screen flex flex-col">
 
   <!-- ── Top Nav ─────────────────────────────────────────────────────────── -->
   <header class="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-sm">
@@ -36,20 +37,21 @@
         <button @click="syncPublishedPosts()"
           :disabled="syncLoading"
           class="text-sm px-3 py-1.5 rounded-md font-medium transition-colors border border-gray-200 text-gray-600 hover:bg-gray-100 disabled:opacity-50 flex items-center gap-1">
-          <span x-show="!syncLoading">⬇️ Sync Posts</span>
+          <span x-show="!syncLoading" class="flex items-center gap-1"><i data-lucide="download" class="icon-sm"></i>Sync Posts</span>
           <span x-show="syncLoading">Syncing...</span>
         </button>
         <!-- Sync result tooltip -->
         <div x-show="syncResult" x-cloak
           class="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg px-3 py-2 text-xs z-50 whitespace-nowrap">
           <template x-if="syncResult && !syncResult.error">
-            <span class="text-green-700">
-              ✅ <span x-text="syncResult.imported"></span> imported,
+            <span class="text-green-700 flex items-center gap-1">
+              <i data-lucide="check" class="icon-sm"></i>
+              <span x-text="syncResult.imported"></span> imported,
               <span x-text="syncResult.skipped"></span> skipped
             </span>
           </template>
           <template x-if="syncResult && syncResult.error">
-            <span class="text-red-600" x-text="'❌ ' + syncResult.error"></span>
+            <span class="text-red-600 flex items-center gap-1"><i data-lucide="x-circle" class="icon-sm"></i><span x-text="syncResult.error"></span></span>
           </template>
           <button @click="syncResult=null" class="ml-2 text-gray-400 hover:text-gray-600">&times;</button>
         </div>
@@ -495,13 +497,13 @@
             <div class="flex gap-0.5 bg-gray-100 rounded-lg p-0.5">
               <button @click="setPreviewMode('write')"
                 :class="previewMode==='write' ? 'bg-white shadow text-gray-800' : 'text-gray-500 hover:text-gray-700'"
-                class="px-2.5 py-1 rounded-md text-xs font-medium transition-all" title="Write only">✏️ Write</button>
+                class="px-2.5 py-1 rounded-md text-xs font-medium transition-all flex items-center gap-1" title="Write only"><i data-lucide="pen-line" class="icon-xs"></i>Write</button>
               <button @click="setPreviewMode('split')"
                 :class="previewMode==='split' ? 'bg-white shadow text-gray-800' : 'text-gray-500 hover:text-gray-700'"
-                class="px-2.5 py-1 rounded-md text-xs font-medium transition-all" title="Split view">⬜ Split</button>
+                class="px-2.5 py-1 rounded-md text-xs font-medium transition-all flex items-center gap-1" title="Split view"><i data-lucide="columns-2" class="icon-xs"></i>Split</button>
               <button @click="setPreviewMode('preview')"
                 :class="previewMode==='preview' ? 'bg-white shadow text-gray-800' : 'text-gray-500 hover:text-gray-700'"
-                class="px-2.5 py-1 rounded-md text-xs font-medium transition-all" title="Preview only">👁️ Preview</button>
+                class="px-2.5 py-1 rounded-md text-xs font-medium transition-all flex items-center gap-1" title="Preview only"><i data-lucide="eye" class="icon-xs"></i>Preview</button>
             </div>
           </div>
 
@@ -514,8 +516,8 @@
             <button type="button" @click="mdInsert('bold', editLang)" title="Bold (Ctrl+B)"><strong>B</strong></button>
             <button type="button" @click="mdInsert('italic', editLang)" title="Italic (Ctrl+I)"><em>I</em></button>
             <span class="md-toolbar-sep"></span>
-            <button type="button" @click="mdInsert('link', editLang)" title="Link (Ctrl+K)">🔗 Link</button>
-            <button type="button" @click="mdInsert('image', editLang)" title="Image">🖼️ Image</button>
+            <button type="button" @click="mdInsert('link', editLang)" title="Link (Ctrl+K)" class="flex items-center gap-1"><i data-lucide="link" class="icon-xs"></i>Link</button>
+            <button type="button" @click="mdInsert('image', editLang)" title="Image" class="flex items-center gap-1"><i data-lucide="image" class="icon-xs"></i>Image</button>
             <span class="md-toolbar-sep"></span>
             <button type="button" @click="mdInsert('code', editLang)" title="Code">` Code</button>
             <button type="button" @click="mdInsert('quote', editLang)" title="Blockquote">" Quote</button>
@@ -562,8 +564,8 @@
               <input type="file" accept="image/*" class="hidden" @change="handleDraftImageUpload($event)">
             </label>
             <button @click="openImageGen()"
-              class="mt-5 px-3 py-2 bg-violet-50 border border-violet-200 rounded-lg text-sm text-violet-700 hover:bg-violet-100 transition-colors font-medium whitespace-nowrap">
-              🎨 Generate
+              class="mt-5 px-3 py-2 bg-violet-50 border border-violet-200 rounded-lg text-sm text-violet-700 hover:bg-violet-100 transition-colors font-medium whitespace-nowrap flex items-center gap-1">
+              <i data-lucide="wand-2" class="icon-xs"></i> Generate
             </button>
             <div x-show="editForm.og_image" class="mt-5 w-16 h-10 rounded overflow-hidden border border-gray-200 flex-shrink-0">
               <img :src="editForm.og_image" class="w-full h-full object-cover" alt="">
@@ -573,7 +575,7 @@
           <!-- AI Image Gen Panel (Feature 1) -->
           <div x-show="imageGen.open" x-cloak class="border border-violet-200 bg-violet-50 rounded-xl p-4 flex flex-col gap-3">
             <div class="flex items-center justify-between">
-              <p class="text-sm font-semibold text-violet-800">🎨 AI Image Generation</p>
+              <p class="text-sm font-semibold text-violet-800 flex items-center gap-1"><i data-lucide="wand-2" class="icon-xs"></i>AI Image Generation</p>
               <button @click="imageGen.open=false" class="text-violet-400 hover:text-violet-600 text-lg">&times;</button>
             </div>
             <div>
@@ -585,8 +587,8 @@
             <div x-show="imageGen.error" class="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2" x-text="imageGen.error"></div>
             <div x-show="!imageGen.result && !imageGen.loading">
               <button @click="generateImage()" :disabled="imageGen.loading || !imageGen.prompt.trim()"
-                class="px-4 py-2 bg-violet-600 text-white rounded-lg text-sm hover:bg-violet-700 disabled:opacity-50 font-medium transition-colors">
-                ✨ Generate Image (~10s)
+                class="px-4 py-2 bg-violet-600 text-white rounded-lg text-sm hover:bg-violet-700 disabled:opacity-50 font-medium transition-colors flex items-center gap-1">
+                <i data-lucide="sparkles" class="icon-xs"></i> Generate Image (~10s)
               </button>
             </div>
             <!-- Loading spinner -->
@@ -606,12 +608,12 @@
                   ⬇️ Download
                 </button>
                 <button @click="useAscover()"
-                  class="px-3 py-1.5 bg-violet-600 text-white rounded-lg text-sm hover:bg-violet-700 transition-colors font-medium">
-                  📌 Use as Cover
+                  class="px-3 py-1.5 bg-violet-600 text-white rounded-lg text-sm hover:bg-violet-700 transition-colors font-medium flex items-center gap-1">
+                  <i data-lucide="pin" class="icon-xs"></i> Use as Cover
                 </button>
                 <button @click="generateImage()" :disabled="imageGen.loading"
-                  class="px-3 py-1.5 bg-white border border-violet-200 text-violet-700 rounded-lg text-sm hover:bg-violet-50 transition-colors disabled:opacity-50">
-                  🔄 Regenerate
+                  class="px-3 py-1.5 bg-white border border-violet-200 text-violet-700 rounded-lg text-sm hover:bg-violet-50 transition-colors disabled:opacity-50 flex items-center gap-1">
+                  <i data-lucide="refresh-cw" class="icon-xs"></i> Regenerate
                 </button>
               </div>
             </div>
@@ -639,7 +641,7 @@
                 <p class="text-xs mt-0.5" :class="seoTitleColor(editForm.seo_title_en)">
                   <template x-if="(editForm.seo_title_en||'').length === 0">Ideal: 50–60 chars</template>
                   <template x-if="(editForm.seo_title_en||'').length > 0 && (editForm.seo_title_en||'').length < 50">Too short — aim for 50–60</template>
-                  <template x-if="(editForm.seo_title_en||'').length >= 50 && (editForm.seo_title_en||'').length <= 60">✓ Good length</template>
+                  <template x-if="(editForm.seo_title_en||'').length >= 50 && (editForm.seo_title_en||'').length <= 60">Good length</template>
                   <template x-if="(editForm.seo_title_en||'').length > 60">Too long — may get truncated</template>
                 </p>
               </div>
@@ -659,7 +661,7 @@
                 <p class="text-xs mt-0.5" :class="seoDescColor(editForm.seo_desc_en)">
                   <template x-if="(editForm.seo_desc_en||'').length === 0">Ideal: 120–160 chars</template>
                   <template x-if="(editForm.seo_desc_en||'').length > 0 && (editForm.seo_desc_en||'').length < 120">Too short — aim for 120–160</template>
-                  <template x-if="(editForm.seo_desc_en||'').length >= 120 && (editForm.seo_desc_en||'').length <= 160">✓ Good length</template>
+                  <template x-if="(editForm.seo_desc_en||'').length >= 120 && (editForm.seo_desc_en||'').length <= 160">Good length</template>
                   <template x-if="(editForm.seo_desc_en||'').length > 160">Too long — may get truncated</template>
                 </p>
               </div>
@@ -682,7 +684,7 @@
                 <p class="text-xs mt-0.5" :class="seoTitleColor(editForm.seo_title_es)">
                   <template x-if="(editForm.seo_title_es||'').length === 0">Ideal: 50–60 chars</template>
                   <template x-if="(editForm.seo_title_es||'').length > 0 && (editForm.seo_title_es||'').length < 50">Too short — aim for 50–60</template>
-                  <template x-if="(editForm.seo_title_es||'').length >= 50 && (editForm.seo_title_es||'').length <= 60">✓ Good length</template>
+                  <template x-if="(editForm.seo_title_es||'').length >= 50 && (editForm.seo_title_es||'').length <= 60">Good length</template>
                   <template x-if="(editForm.seo_title_es||'').length > 60">Too long — may get truncated</template>
                 </p>
               </div>
@@ -702,7 +704,7 @@
                 <p class="text-xs mt-0.5" :class="seoDescColor(editForm.seo_desc_es)">
                   <template x-if="(editForm.seo_desc_es||'').length === 0">Ideal: 120–160 chars</template>
                   <template x-if="(editForm.seo_desc_es||'').length > 0 && (editForm.seo_desc_es||'').length < 120">Too short — aim for 120–160</template>
-                  <template x-if="(editForm.seo_desc_es||'').length >= 120 && (editForm.seo_desc_es||'').length <= 160">✓ Good length</template>
+                  <template x-if="(editForm.seo_desc_es||'').length >= 120 && (editForm.seo_desc_es||'').length <= 160">Good length</template>
                   <template x-if="(editForm.seo_desc_es||'').length > 160">Too long — may get truncated</template>
                 </p>
               </div>
@@ -739,7 +741,7 @@
             <button @click="generateFeedback()"
               :disabled="feedbackGenerating || feedbackLoading"
               class="text-sm px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg disabled:opacity-50 font-medium flex items-center gap-1 transition-colors">
-              <span x-show="!feedbackGenerating">🔍 Generate Feedback</span>
+              <span x-show="!feedbackGenerating" class="flex items-center gap-1"><i data-lucide="sparkles" class="icon-xs"></i>Generate Feedback</span>
               <span x-show="feedbackGenerating">Generating...</span>
             </button>
           </div>
@@ -750,9 +752,9 @@
           <!-- Empty state -->
           <div x-show="!feedbackLoading && feedbackItems.length === 0 && feedbackReviews.length === 0"
             class="text-sm text-gray-400 py-8 text-center flex flex-col items-center gap-2">
-            <span class="text-3xl">✨</span>
+            <i data-lucide="clipboard-check" class="icon-lg text-gray-300"></i>
             <p>No feedback yet for this draft.</p>
-            <p class="text-xs text-gray-300">Click "🔍 Generate Feedback" to auto-generate with AI, or use the API.</p>
+            <p class="text-xs text-gray-300">Click "Generate Feedback" to auto-generate with AI, or use the API.</p>
           </div>
 
           <!-- Content when feedback exists -->
@@ -801,7 +803,7 @@
                       @click="applyFeedbackWithAI(item)"
                       :disabled="feedbackApplying === item.id || feedbackApplyingAll"
                       class="flex-shrink-0 text-xs px-2.5 py-1 bg-white border border-gray-200 rounded-lg hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600 disabled:opacity-50 transition-colors whitespace-nowrap">
-                      <span x-show="feedbackApplying !== item.id">✨ Apply</span>
+                      <span x-show="feedbackApplying !== item.id">Apply</span>
                       <span x-show="feedbackApplying === item.id">Applying...</span>
                     </button>
                   </div>
@@ -860,12 +862,444 @@
 </div><!-- /dashboard -->
 
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!--  FULL-PAGE POST EDITOR                                                     -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div x-data="postEditor" x-cloak x-show="$store.router.view==='editor'" class="editor-page">
+
+  <!-- Top Bar -->
+  <header class="editor-topbar" x-show="post">
+    <!-- Left: Breadcrumb + Mode Stepper -->
+    <div class="flex items-center gap-2 text-sm">
+      <button @click="$store.router.goToDashboard()" class="text-[#9B9B97] hover:text-[#1A1A18] flex items-center gap-1 transition-colors">
+        <i data-lucide="arrow-left" class="icon-md"></i>
+        Drafts
+      </button>
+      <span class="text-[#CECEC9]">/</span>
+      <span class="text-[#1A1A18] font-mono text-xs bg-[#F4F4F1] px-2 py-0.5 rounded" x-text="post?.slug"></span>
+
+      <!-- Mode Stepper -->
+      <div class="hidden md:flex items-center gap-1 ml-4 mode-stepper">
+        <button @click="setActiveMode('write')" class="mode-step" :class="activeMode==='write' ? 'mode-step-active' : 'mode-step-inactive'">
+          <span class="mode-step-num">1</span> Write
+        </button>
+        <i data-lucide="chevron-right" class="icon-xs text-[#CECEC9]"></i>
+        <button @click="setActiveMode('optimize')" class="mode-step" :class="activeMode==='optimize' ? 'mode-step-active' : 'mode-step-inactive'">
+          <span class="mode-step-num">2</span> Optimize
+          <span x-show="openFeedbackCount > 0" class="w-1.5 h-1.5 rounded-full bg-[#F59E0B] ml-1"></span>
+        </button>
+        <i data-lucide="chevron-right" class="icon-xs text-[#CECEC9]"></i>
+        <button @click="setActiveMode('publish')" class="mode-step" :class="activeMode==='publish' ? 'mode-step-active' : 'mode-step-inactive'">
+          <span class="mode-step-num">3</span> Publish
+        </button>
+      </div>
+    </div>
+
+    <!-- Right: Autosave + Status + Actions -->
+    <div class="flex items-center gap-3">
+      <span class="autosave-indicator text-xs flex items-center gap-1">
+        <i data-lucide="check" class="icon-xs text-[#10B981]" x-show="saveState==='saved'"></i>
+        <i data-lucide="loader-2" class="icon-xs animate-spin" x-show="saveState==='saving'"></i>
+        <i data-lucide="dot" class="icon-xs text-[#F59E0B]" x-show="saveState==='unsaved'"></i>
+        <i data-lucide="alert-circle" class="icon-xs text-[#EF4444]" x-show="saveState==='error'"></i>
+        <span x-text="saveStateText"></span>
+      </span>
+
+      <select x-show="post" x-model="post.status" @change="scheduleAutosave()" class="status-select text-xs border border-[#E8E8E5] rounded-md px-2 py-1.5 bg-white cursor-pointer">
+        <option value="idea">Idea</option>
+        <option value="writing">Writing</option>
+        <option value="draft">Draft</option>
+        <option value="review">In Review</option>
+        <option value="approved">Approved</option>
+        <option value="published">Published</option>
+      </select>
+
+      <button x-show="post" @click="savePost()" class="btn-secondary text-sm px-3 py-1.5">
+        <i data-lucide="save" class="icon-md"></i>
+        Save
+      </button>
+
+      <button x-show="post" @click="publishPost()" :disabled="!canPublish || publishLoading" class="btn-primary text-sm px-4 py-1.5 disabled:opacity-40">
+        Publish
+        <i data-lucide="send" class="icon-md"></i>
+      </button>
+
+      <!-- Loading spinner while post loads -->
+      <div x-show="!post && !error" class="flex items-center gap-2 text-xs text-[#9B9B97]">
+        <i data-lucide="loader-2" class="icon-sm animate-spin"></i>
+        Loading...
+      </div>
+    </div>
+  </header>
+
+  <!-- Body -->
+  <div class="editor-body" x-show="post">
+    <main class="editor-main">
+      <!-- Title -->
+      <div class="title-field">
+        <input
+          :value="activeLang==='en' ? post.title_en : post.title_es"
+          @input="setTitle($event.target.value)"
+          type="text"
+          placeholder="Post title..."
+          class="w-full text-3xl font-semibold text-[#1A1A18] bg-transparent border-none outline-none placeholder:text-[#CECEC9] py-1 leading-tight">
+      </div>
+
+      <!-- Key Points -->
+      <div class="key-points-field">
+        <label class="field-label">Key Points</label>
+        <ul class="mt-2 flex flex-col gap-1.5">
+          <template x-for="(point, idx) in post.key_points" :key="idx">
+            <li class="flex items-center gap-2 group">
+              <span class="text-[#CECEC9] text-sm flex-shrink-0">•</span>
+              <input
+                :value="point"
+                @input="setKeyPoint(idx, $event.target.value)"
+                @keydown.enter.prevent="addKeyPoint(idx)"
+                @keydown.backspace.prevent="point === '' && removeKeyPoint(idx, $event)"
+                type="text"
+                placeholder="Key point..."
+                class="flex-1 text-sm text-[#1A1A18] bg-transparent border-none outline-none placeholder:text-[#CECEC9] py-0.5">
+              <button @click="removeKeyPoint(idx, $event)"
+                class="opacity-0 group-hover:opacity-100 transition-opacity text-[#CECEC9] hover:text-[#E53E3E]">
+                <i data-lucide="x" class="icon-sm"></i>
+              </button>
+            </li>
+          </template>
+        </ul>
+        <button @click="addKeyPoint()" class="mt-2 flex items-center gap-1.5 text-sm text-[#9B9B97] hover:text-[#1A1A18] transition-colors">
+          <i data-lucide="plus" class="icon-md"></i>
+          Add key point
+        </button>
+      </div>
+
+      <!-- Description -->
+      <div class="description-field">
+        <label class="field-label">Description</label>
+        <textarea
+          x-model="post.description"
+          @input="scheduleAutosave(); autoResizeTextarea($event)"
+          placeholder="Short description for this post..."
+          rows="2"
+          class="w-full mt-1 text-sm text-[#4A4A47] bg-transparent border border-[#E8E8E5] rounded-lg px-3 py-2.5 resize-none focus:outline-none focus:border-[#1A1A18] focus:ring-1 focus:ring-[#1A1A18] placeholder:text-[#CECEC9] leading-relaxed"></textarea>
+      </div>
+
+      <!-- View mode + Stats -->
+      <div class="editor-controls flex items-center justify-between mb-1">
+        <div class="view-mode-toggle flex gap-0.5 bg-[#F4F4F1] rounded-lg p-0.5">
+          <button @click="viewMode='write'" :class="viewMode==='write' ? 'active' : ''" class="mode-btn">
+            <i data-lucide="pen-line" class="icon-sm"></i> Write
+          </button>
+          <button @click="viewMode='split'" :class="viewMode==='split' ? 'active' : ''" class="mode-btn">
+            <i data-lucide="columns-2" class="icon-sm"></i> Split
+          </button>
+          <button @click="viewMode='preview'" :class="viewMode==='preview' ? 'active' : ''" class="mode-btn">
+            <i data-lucide="eye" class="icon-sm"></i> Preview
+          </button>
+        </div>
+        <span class="text-xs text-[#9B9B97]">
+          <span x-text="currentWordCount + 'w'"></span> · <span x-text="currentReadingTime + ' min'" ></span>
+        </span>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="md-toolbar">
+        <button @click="mdInsert('bold')" class="toolbar-btn" title="Bold (Ctrl+B)"><i data-lucide="bold" class="icon-md"></i></button>
+        <button @click="mdInsert('italic')" class="toolbar-btn" title="Italic (Ctrl+I)"><i data-lucide="italic" class="icon-md"></i></button>
+        <button @click="mdInsert('strikethrough')" class="toolbar-btn" title="Strikethrough"><i data-lucide="strikethrough" class="icon-md"></i></button>
+        <span class="toolbar-sep"></span>
+        <button @click="mdInsert('h2')" class="toolbar-btn font-semibold text-xs px-1.5" title="Heading 2">H2</button>
+        <button @click="mdInsert('h3')" class="toolbar-btn font-medium text-xs px-1.5" title="Heading 3">H3</button>
+        <span class="toolbar-sep"></span>
+        <button @click="mdInsert('link')" class="toolbar-btn" title="Link (Ctrl+K)"><i data-lucide="link" class="icon-md"></i></button>
+        <button @click="mdInsert('image')" class="toolbar-btn" title="Image"><i data-lucide="image" class="icon-md"></i></button>
+        <span class="toolbar-sep"></span>
+        <button @click="mdInsert('code')" class="toolbar-btn" title="Inline code"><i data-lucide="code" class="icon-md"></i></button>
+        <button @click="mdInsert('codeblock')" class="toolbar-btn" title="Code block"><i data-lucide="square-code" class="icon-md"></i></button>
+        <button @click="mdInsert('quote')" class="toolbar-btn" title="Blockquote"><i data-lucide="quote" class="icon-md"></i></button>
+        <span class="toolbar-sep"></span>
+        <button @click="mdInsert('bullet')" class="toolbar-btn" title="Bullet list"><i data-lucide="list" class="icon-md"></i></button>
+        <button @click="mdInsert('ordered')" class="toolbar-btn" title="Numbered list"><i data-lucide="list-ordered" class="icon-md"></i></button>
+      </div>
+
+      <!-- Editor + Preview -->
+      <div class="editor-area border border-[#E8E8E5] rounded-xl overflow-hidden"
+        :class="{'editor-write': viewMode==='write','editor-split': viewMode==='split','editor-preview': viewMode==='preview'}">
+        <textarea
+          x-ref="editorTextarea"
+          :value="currentContent"
+          @input="setContent($event.target.value); updatePreview(); scheduleAutosave()"
+          @keydown="onEditorKeydown($event)"
+          @mouseup="onEditorMouseUp($event)"
+          @paste="handleEditorPaste($event)"
+          @drop.prevent="handleEditorDrop($event)"
+          :placeholder="activeLang === 'en' ? 'Write your post in Markdown...' : 'Escribe tu post en Markdown...'"
+          class="editor-textarea text-[#1A1A18] bg-white"></textarea>
+        <div class="editor-preview-pane prose prose-sm" x-show="viewMode !== 'write'" x-html="renderedContent"></div>
+      </div>
+
+      <div class="text-xs text-[#9B9B97] flex justify-end">
+        <span x-text="currentWordCount + 'w'"></span> · <span x-text="currentReadingTime + ' min read'"></span>
+      </div>
+    </main>
+
+    <!-- Sidebar -->
+    <aside class="editor-sidebar" :class="sidebarOpen ? 'sidebar-open' : ''">
+
+      <!-- Language Switcher (always visible) -->
+      <div class="sidebar-section">
+        <div class="lang-switcher flex gap-1 p-3">
+          <button @click="setActiveLang('en')" :class="activeLang==='en' ? 'lang-btn-active' : 'lang-btn'"
+            class="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium transition-all">
+            EN
+            <span x-show="isOutdated('en')" class="w-1.5 h-1.5 rounded-full bg-[#F59E0B] flex-shrink-0" title="Content may be outdated"></span>
+          </button>
+          <button @click="setActiveLang('es')" :class="activeLang==='es' ? 'lang-btn-active' : 'lang-btn'"
+            class="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium transition-all">
+            ES
+            <span x-show="isOutdated('es')" class="w-1.5 h-1.5 rounded-full bg-[#F59E0B] flex-shrink-0" title="Content may be outdated"></span>
+          </button>
+        </div>
+        <div x-show="isOutdated(activeLang)" class="mx-3 mb-3 px-3 py-2 bg-[#FFFBEB] border border-[#FDE68A] rounded-lg flex items-start gap-2">
+          <i data-lucide="alert-triangle" class="icon-sm text-[#D97706] flex-shrink-0 mt-0.5"></i>
+          <p class="text-xs text-[#92400E]">This translation may be outdated.
+            <button @click="markAsSync(activeLang)" class="underline hover:no-underline">Mark as synced</button>
+          </p>
+        </div>
+      </div>
+
+      <!-- Tags -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-header" @click="sidebarSections.tags = !sidebarSections.tags">
+          Tags
+          <i data-lucide="chevron-down" class="icon-sm transition-transform" :class="sidebarSections.tags ? 'rotate-0' : '-rotate-90'"></i>
+        </div>
+        <div x-show="sidebarSections.tags" class="sidebar-section-body">
+          <div class="chip-input flex flex-wrap gap-1.5 min-h-[32px]">
+            <template x-for="tag in post.tags" :key="tag">
+              <span class="chip text-xs">
+                <span x-text="tag"></span>
+                <button @click="removeTag(tag)" class="chip-remove"><i data-lucide="x" class="icon-xs"></i></button>
+              </span>
+            </template>
+            <input x-model="tagInput" @keydown="onTagKeydown($event)" @blur="tagInput && addTag()"
+              placeholder="Add tag..." class="text-xs bg-transparent outline-none flex-1 min-w-[80px] py-0.5 text-[#1A1A18] placeholder:text-[#CECEC9]"
+              :disabled="post.tags && post.tags.length >= 10">
+          </div>
+          <p x-show="post.tags && post.tags.length >= 10" class="text-xs text-[#9B9B97] mt-1">Max 10 tags</p>
+        </div>
+      </div>
+
+      <!-- Featured Image -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-header" @click="sidebarSections.image = !sidebarSections.image">
+          Featured Image
+          <i data-lucide="chevron-down" class="icon-sm transition-transform" :class="sidebarSections.image ? 'rotate-0' : '-rotate-90'"></i>
+        </div>
+        <div x-show="sidebarSections.image" class="sidebar-section-body">
+          <div x-show="post.og_image" class="mb-3 rounded-lg overflow-hidden border border-[#E8E8E5] aspect-video bg-[#F4F4F1]">
+            <img :src="post.og_image" class="w-full h-full object-cover" alt="">
+          </div>
+          <div x-show="!post.og_image" class="mb-3 rounded-lg border-2 border-dashed border-[#E8E8E5] aspect-video flex items-center justify-center bg-[#F4F4F1]">
+            <div class="text-center">
+              <i data-lucide="image-plus" class="icon-lg text-[#CECEC9] mx-auto mb-1"></i>
+              <p class="text-xs text-[#CECEC9]">No image yet</p>
+            </div>
+          </div>
+          <input x-model="post.og_image" @input="scheduleAutosave()" type="text" placeholder="/images/post.jpg"
+            class="w-full text-xs border border-[#E8E8E5] rounded-lg px-2.5 py-2 focus:outline-none focus:border-[#1A1A18] text-[#4A4A47] mb-2 placeholder:text-[#CECEC9]">
+          <div class="flex gap-1.5">
+            <label class="flex-1 cursor-pointer">
+              <span class="btn-secondary text-xs py-1.5 px-2 w-full flex items-center justify-center gap-1">
+                <i data-lucide="upload" class="icon-sm"></i>
+                Upload
+              </span>
+              <input type="file" accept="image/*" class="hidden" @change="handleDraftImageUpload($event)">
+            </label>
+            <button @click="openImageGen()" class="flex-1 btn-ghost-purple text-xs py-1.5 px-2 flex items-center justify-center gap-1">
+              <i data-lucide="wand-2" class="icon-sm"></i>
+              Generate
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEO -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-header" @click="sidebarSections.seo = !sidebarSections.seo">
+          <span class="flex items-center gap-2">SEO
+            <span class="seo-score-pill text-xs px-1.5 py-0.5 rounded-full font-semibold"
+              :class="seoScore >= 80 ? 'bg-[#D1FAE5] text-[#065F46]' : seoScore >= 50 ? 'bg-[#FEF3C7] text-[#92400E]' : 'bg-[#FEE2E2] text-[#991B1B]'"
+              x-text="seoScore + '%'">
+            </span>
+          </span>
+          <i data-lucide="chevron-down" class="icon-sm transition-transform" :class="sidebarSections.seo ? 'rotate-0' : '-rotate-90'"></i>
+        </div>
+        <div x-show="sidebarSections.seo" class="sidebar-section-body flex flex-col gap-3">
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <label class="text-xs font-medium text-[#4A4A47]">Title</label>
+              <span class="text-xs font-mono" :class="seoTitleLen > 60 ? 'text-[#EF4444]' : seoTitleLen >= 50 ? 'text-[#10B981]' : 'text-[#9B9B97]'" x-text="seoTitleLen + '/60'"></span>
+            </div>
+            <input :value="activeLang==='en' ? post.seo_title_en : post.seo_title_es" @input="setSeoTitle($event.target.value)" type="text" class="seo-input w-full">
+            <div class="seo-bar mt-1.5">
+              <div class="seo-bar-fill" :style="`width:${Math.min(100, seoTitleLen/60*100)}%`" :class="seoTitleLen > 60 ? 'bg-[#EF4444]' : seoTitleLen >= 50 ? 'bg-[#10B981]' : 'bg-[#F59E0B]'" ></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <label class="text-xs font-medium text-[#4A4A47]">Description</label>
+              <span class="text-xs font-mono" :class="seoDescLen > 160 ? 'text-[#EF4444]' : seoDescLen >= 120 ? 'text-[#10B981]' : 'text-[#9B9B97]'" x-text="seoDescLen + '/160'"></span>
+            </div>
+            <textarea :value="activeLang==='en' ? post.seo_desc_en : post.seo_desc_es" @input="setSeoDesc($event.target.value)" rows="3" class="seo-input w-full resize-none"></textarea>
+            <div class="seo-bar mt-1.5">
+              <div class="seo-bar-fill" :style="`width:${Math.min(100, seoDescLen/160*100)}%`" :class="seoDescLen > 160 ? 'bg-[#EF4444]' : seoDescLen >= 120 ? 'bg-[#10B981]' : 'bg-[#F59E0B]'" ></div>
+            </div>
+          </div>
+          <div class="google-preview rounded-lg border border-[#E8E8E5] p-3 bg-[#FAFAF9]">
+            <p class="text-xs text-[#9B9B97] mb-2 font-medium uppercase tracking-wide">Google Preview</p>
+            <div class="text-xs text-[#1558D6] font-medium leading-5 truncate" x-text="(activeLang==='en' ? post.seo_title_en : post.seo_title_es) || post.title_en || 'Post title'"></div>
+            <div class="text-xs text-[#006621] mt-0.5 truncate">aenrione.xyz › blog › <span x-text="post.slug"></span></div>
+            <div class="text-xs text-[#545454] mt-1 leading-4 line-clamp-2" x-text="(activeLang==='en' ? post.seo_desc_en : post.seo_desc_es) || post.description || 'Meta description will appear here...'" ></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Feedback -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-header" @click="sidebarSections.feedback = !sidebarSections.feedback">
+          <span class="flex items-center gap-2">AI Feedback
+            <span x-show="openFeedbackCount > 0" class="text-xs px-1.5 py-0.5 rounded-full font-semibold bg-[#FEE2E2] text-[#991B1B]" x-text="openFeedbackCount"></span>
+            <span x-show="openFeedbackCount === 0 && feedbackItems.length > 0" class="text-xs px-1.5 py-0.5 rounded-full font-semibold bg-[#D1FAE5] text-[#065F46] flex items-center gap-1"><i data-lucide="check" class="icon-xs"></i>All clear</span>
+          </span>
+          <div class="flex items-center gap-2">
+            <button @click.stop="generateFeedback()" :disabled="feedbackGenerating" class="text-xs px-2 py-1 bg-[#7C3AED] text-white rounded-md hover:bg-[#6D28D9] disabled:opacity-50 flex items-center gap-1 transition-colors">
+              <i data-lucide="sparkles" class="icon-xs"></i>
+              <span x-show="!feedbackGenerating">Run</span>
+              <span x-show="feedbackGenerating">...</span>
+            </button>
+            <i data-lucide="chevron-down" class="icon-sm transition-transform" :class="sidebarSections.feedback ? 'rotate-0' : '-rotate-90'"></i>
+          </div>
+        </div>
+        <div x-show="sidebarSections.feedback" class="sidebar-section-body">
+          <div x-show="lastReviewScore() !== null" class="flex items-center gap-2 mb-3 pb-3 border-b border-[#F0F0ED]">
+            <div class="text-xl font-bold" :class="lastReviewScore() >= 8 ? 'text-[#10B981]' : lastReviewScore() >= 5 ? 'text-[#F59E0B]' : 'text-[#EF4444]'" x-text="lastReviewScore() + '/10'"></div>
+            <p class="text-xs text-[#9B9B97] flex-1 leading-tight" x-text="feedbackReviews[0]?.summary"></p>
+            <button x-show="openFeedbackCount > 1" @click="applyAllFeedbackWithAI()" :disabled="feedbackApplyingAll" class="text-xs px-2 py-1 bg-[#1A1A18] text-white rounded-md hover:bg-[#333] disabled:opacity-50 whitespace-nowrap transition-colors flex items-center gap-1">
+              <i data-lucide="zap" class="icon-xs"></i>
+              Fix All
+            </button>
+          </div>
+          <div x-show="feedbackItems.length === 0 && !feedbackGenerating && !feedbackLoading" class="text-center py-4 flex flex-col items-center gap-2">
+            <i data-lucide="clipboard-check" class="icon-lg text-[#CECEC9]"></i>
+            <p class="text-xs text-[#9B9B97]">Run feedback to see suggestions</p>
+          </div>
+          <div x-show="feedbackLoading || feedbackGenerating" class="flex items-center gap-2 py-2">
+            <i data-lucide="loader-2" class="icon-sm animate-spin text-[#7C3AED]"></i>
+            <span class="text-xs text-[#9B9B97]">Analyzing content...</span>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <template x-for="category in feedbackCategories" :key="category.name">
+              <div class="feedback-category">
+                <button @click="toggleCategory(category.name)" class="w-full flex items-center justify-between py-1.5 hover:bg-[#FAFAF9] rounded-md px-1 transition-colors">
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="chevron-right" class="icon-sm text-[#9B9B97] transition-transform" :class="openCategories.includes(category.name) ? 'rotate-90' : ''"></i>
+                    <span class="text-xs font-medium text-[#4A4A47]" x-text="category.name"></span>
+                    <span x-show="category.openCount > 0" class="text-xs w-4 h-4 rounded-full bg-[#F4F4F1] text-[#4A4A47] font-semibold flex items-center justify-center" x-text="category.openCount"></span>
+                  </div>
+                  <div class="flex gap-0.5">
+                    <template x-for="i in 5" :key="i">
+                      <div class="w-1.5 h-1.5 rounded-full" :class="i <= category.resolvedCount ? 'bg-[#10B981]' : 'bg-[#E8E8E5]'" ></div>
+                    </template>
+                  </div>
+                </button>
+                <div x-show="openCategories.includes(category.name)" class="pl-5 flex flex-col gap-1 mt-1">
+                  <template x-for="item in category.items" :key="item.id">
+                    <div class="flex items-start gap-2 py-1 group">
+                      <button @click="toggleFeedbackItem(item)" class="flex-shrink-0 mt-0.5 w-4 h-4 rounded border transition-all" :class="item.resolved ? 'bg-[#10B981] border-[#10B981]' : item.severity === 'high' ? 'border-[#EF4444] hover:bg-[#FEE2E2]' : 'border-[#E8E8E5] hover:border-[#9B9B97]'">
+                        <i data-lucide="check" class="icon-xs text-white mx-auto" x-show="item.resolved"></i>
+                      </button>
+                      <div class="flex-1 min-w-0">
+                        <p class="text-xs leading-relaxed" :class="item.resolved ? 'text-[#9B9B97] line-through' : 'text-[#1A1A18]'" x-text="item.note"></p>
+                        <p x-show="item.suggestion && !item.resolved" class="text-xs text-[#9B9B97] mt-0.5 italic truncate" x-text="item.suggestion"></p>
+                      </div>
+                      <button x-show="!item.resolved" @click="applyFeedbackWithAI(item)" :disabled="feedbackApplying === item.id" class="opacity-0 group-hover:opacity-100 flex-shrink-0 text-xs px-1.5 py-0.5 bg-[#F4F4F1] hover:bg-[#7C3AED] hover:text-white text-[#4A4A47] rounded transition-all disabled:opacity-50 whitespace-nowrap">
+                        <span x-show="feedbackApplying !== item.id">Fix</span>
+                        <i data-lucide="loader-2" class="icon-xs animate-spin" x-show="feedbackApplying === item.id"></i>
+                      </button>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-header" @click="sidebarSections.history = !sidebarSections.history; sidebarSections.history && loadVersions(post.slug)">
+          History
+          <i data-lucide="chevron-down" class="icon-sm transition-transform" :class="sidebarSections.history ? 'rotate-0' : '-rotate-90'"></i>
+        </div>
+        <div x-show="sidebarSections.history" class="sidebar-section-body">
+          <div x-show="versionsLoading" class="text-xs text-[#9B9B97] py-2 flex items-center gap-1">
+            <i data-lucide="loader-2" class="icon-sm animate-spin"></i> Loading...
+          </div>
+          <div class="flex flex-col gap-1">
+            <template x-for="v in versions" :key="v.timestamp">
+              <div class="flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-[#F4F4F1] group transition-colors">
+                <div>
+                  <p class="text-xs font-medium text-[#1A1A18]" x-text="formatVersionTs(v.timestamp)"></p>
+                  <p class="text-xs text-[#9B9B97]" x-text="v.wc_en + 'w EN · ' + v.wc_es + 'w ES'"></p>
+                </div>
+                <button @click="restoreVersion(v.timestamp)" class="text-xs opacity-0 group-hover:opacity-100 px-2 py-1 bg-white border border-[#E8E8E5] rounded-md hover:border-[#1A1A18] text-[#4A4A47] transition-all">
+                  Restore
+                </button>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Sidebar overlay + FAB (tablet) -->
+    <div class="sidebar-overlay" x-show="sidebarOpen" @click="sidebarOpen=false"></div>
+    <button class="sidebar-toggle-fab" x-show="!sidebarOpen" @click="sidebarOpen=true">
+      <i data-lucide="panel-right" class="icon-md"></i>
+    </button>
+  </div>
+
+  <!-- Inline AI toolbar -->
+  <div x-show="inlineAI.visible" x-cloak :style="`position:fixed;left:${inlineAI.x}px;top:${inlineAI.y}px;z-index:60`" data-inline-ai class="bg-white border border-gray-200 rounded-xl shadow-xl p-3 w-80">
+    <div class="flex gap-1.5 mb-2">
+      <button @click="runInlineAI('improve')" :disabled="inlineAI.loading" class="flex-1 text-xs py-1 px-2 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 disabled:opacity-50 font-medium transition-colors">Improve</button>
+      <button @click="runInlineAI('shorter')" :disabled="inlineAI.loading" class="flex-1 text-xs py-1 px-2 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 disabled:opacity-50 font-medium transition-colors">Shorter</button>
+      <button @click="runInlineAI('translate')" :disabled="inlineAI.loading" class="flex-1 text-xs py-1 px-2 bg-purple-50 text-purple-700 rounded-lg hover:bg-purple-100 disabled:opacity-50 font-medium transition-colors">Translate</button>
+      <button @click="runInlineAI('continue')" :disabled="inlineAI.loading" class="flex-1 text-xs py-1 px-2 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 disabled:opacity-50 font-medium transition-colors">Continue</button>
+    </div>
+    <div x-show="inlineAI.loading" class="text-xs text-gray-400 italic py-1">AI thinking...</div>
+    <div x-show="inlineAI.error" class="text-xs text-red-500 py-1" x-text="inlineAI.error"></div>
+    <div x-show="inlineAI.proposal" class="border border-gray-200 rounded-lg p-2 bg-gray-50 text-xs text-gray-700 max-h-32 overflow-y-auto mb-2" x-text="inlineAI.proposal"></div>
+    <div x-show="inlineAI.proposal" class="flex gap-1.5">
+      <button @click="acceptInlineProposal()" class="flex-1 text-xs py-1 px-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium transition-colors">Accept</button>
+      <button @click="dismissInlineAI()" class="flex-1 text-xs py-1 px-2 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200 transition-colors">Dismiss</button>
+    </div>
+    <button x-show="!inlineAI.proposal && !inlineAI.loading" @click="dismissInlineAI()" class="absolute top-2 right-2 text-gray-300 hover:text-gray-500 text-sm">&times;</button>
+  </div>
+
+  <!-- Publish toast -->
+  <div x-show="publishResult" x-cloak class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl shadow-lg text-sm font-medium" :class="publishResult?.ok ? 'bg-green-600 text-white' : 'bg-red-600 text-white'" x-text="publishResult?.message"></div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
 <!--  CHAT SIDEBAR                                                              -->
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
-<div x-data="chatSidebar" x-init="initChat()" class="fixed bottom-4 right-4 z-50">
+<div x-data="chatSidebar" x-init="initChat()" x-show="$store.router.view==='dashboard'" class="fixed bottom-4 right-4 z-50">
   <button @click="chatOpen=!chatOpen"
     class="w-12 h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg flex items-center justify-center text-xl transition-all">
-    <span x-show="!chatOpen">💬</span>
+    <span x-show="!chatOpen"><i data-lucide="message-circle" class="icon-md"></i></span>
     <span x-show="chatOpen">&times;</span>
   </button>
 

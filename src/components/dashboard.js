@@ -281,36 +281,10 @@ export function dashboard() {
       this.renderedES = renderWithEmbeds(post.content_es || '*Sin contenido aún*', window.marked);
     },
 
-    // ── Edit modal ──
+    // ── Edit (navigate to full-page editor) ──
     editPost(post) {
-      this.editing = post;
-      this.editTab = 'content';
-      this.editLang = 'en';
-      this.saveStatus = 'idle';
-      this._hasUnsavedChanges = false;
-      this.versions = [];
-      this.feedbackItems = [];
-      this.feedbackReviews = [];
-      this.feedbackOpen = false;
-      this.tagInput = '';
-      this.imageGen = { open: false, prompt: '', loading: false, result: null, error: null };
-      this.loadFeedback(post.slug);
-      this.editForm = {
-        title_en:       post.title_en || '',
-        title_es:       post.title_es || '',
-        description:    post.description || '',
-        key_points_str: (post.key_points || []).join(', '),
-        tags:           Array.isArray(post.tags) ? [...post.tags] : [],
-        tags_str:       (Array.isArray(post.tags) ? post.tags : []).join(', '),
-        content_en:     post.content_en || '',
-        content_es:     post.content_es || '',
-        seo_title_en:   post.seo_title_en || '',
-        seo_title_es:   post.seo_title_es || '',
-        seo_desc_en:    post.seo_desc_en || '',
-        seo_desc_es:    post.seo_desc_es || '',
-        og_image:       post.og_image || '',
-      };
-      this.$nextTick(() => { this.updatePreview('en'); this.updatePreview('es'); });
+      if (!post?.slug) return;
+      this.$store.router.goToEditor(post.slug);
     },
 
     updatePreview(lang) {
@@ -334,7 +308,7 @@ export function dashboard() {
     },
     saveStatusText() {
       if (this.saveStatus === 'saving')  return 'Saving...';
-      if (this.saveStatus === 'saved')   return this.saveAgoText || '💾 Saved';
+      if (this.saveStatus === 'saved')   return this.saveAgoText || 'Saved';
       if (this.saveStatus === 'pending') return '⚠️ Unsaved changes';
       return '';
     },
@@ -350,9 +324,9 @@ export function dashboard() {
         if (!this.lastSavedAt) { clearInterval(this._saveAgoInterval); return; }
         const secs = Math.round((Date.now() - this.lastSavedAt) / 1000);
         if (secs < 60) {
-          this.saveAgoText = `💾 Saved ${secs}s ago`;
+          this.saveAgoText = `Saved ${secs}s ago`;
         } else {
-          this.saveAgoText = '💾 Saved';
+          this.saveAgoText = 'Saved';
           clearInterval(this._saveAgoInterval);
           this._saveAgoInterval = null;
         }
@@ -405,7 +379,7 @@ export function dashboard() {
       await draftsApi.update(this.editing.slug, data);
       this._hasUnsavedChanges = false;
       this.lastSavedAt = Date.now();
-      this.saveAgoText = '💾 Saved 0s ago';
+      this.saveAgoText = 'Saved 0s ago';
       this.saveStatus = 'saved';
       this._startSaveAgoTicker();
       setTimeout(() => { if (this.saveStatus === 'saved') this.saveStatus = 'idle'; }, 60000);

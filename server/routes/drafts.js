@@ -68,6 +68,8 @@ router.post('/', (req, res) => {
       created_at: now,
       updated_at: now,
       approved_at: null,
+      last_edited_en: now,
+      last_edited_es: now,
     };
 
     res.json(db.insert(draft));

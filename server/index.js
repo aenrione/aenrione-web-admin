@@ -31,6 +31,17 @@ app.use('/api/render',     require('./routes/render'));
 app.use('/api/feedback',   require('./routes/feedback'));
 app.use('/api',            require('./routes/ai'));   // handles /api/chat and /api/inline-ai
 
+// ── Editor SPA route: /post/:slug ────────────────────────────────────────────
+// Serves the SPA index.html so Alpine can read the slug from the URL
+app.get('/post/:slug', (req, res) => {
+  if (IS_PROD) {
+    res.sendFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  } else {
+    // In dev mode Vite handles SPA routing; redirect to root with query param
+    res.redirect(`http://localhost:5173/?post=${encodeURIComponent(req.params.slug)}`);
+  }
+});
+
 // ── SPA fallback for production ───────────────────────────────────────────────
 if (IS_PROD) {
   app.get('*', (req, res) => {
