@@ -8,6 +8,14 @@ import { chatSidebar } from './components/chatSidebar.js';
 import Alpine from 'alpinejs';
 window.Alpine = Alpine;
 
+// Bundle marked and lucide instead of loading from CDN (avoids Permissions-Policy warnings)
+import { marked } from 'marked';
+window.marked = marked;
+
+import { createIcons, icons } from 'lucide';
+// Expose a compatible API: window.lucide.createIcons() used throughout the app
+window.lucide = { createIcons: () => createIcons({ icons }) };
+
 // ── Router Store ──────────────────────────────────────────────────────────────
 // Manages navigation between dashboard and post editor
 Alpine.store('router', {

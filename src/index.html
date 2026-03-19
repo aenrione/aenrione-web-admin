@@ -4,8 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Blog Dashboard</title>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
   <script type="module" src="/main.js"></script>
 </head>
 <body class="bg-gray-50 text-gray-900 min-h-screen">
@@ -638,12 +636,12 @@
                     :class="seoBarClass((editForm.seo_title_en||'').length, 60)"
                     :style="'width:' + Math.min(100,(editForm.seo_title_en||'').length/60*100) + '%'"></div>
                 </div>
-                <p class="text-xs mt-0.5" :class="seoTitleColor(editForm.seo_title_en)">
-                  <template x-if="(editForm.seo_title_en||'').length === 0">Ideal: 50–60 chars</template>
-                  <template x-if="(editForm.seo_title_en||'').length > 0 && (editForm.seo_title_en||'').length < 50">Too short — aim for 50–60</template>
-                  <template x-if="(editForm.seo_title_en||'').length >= 50 && (editForm.seo_title_en||'').length <= 60">Good length</template>
-                  <template x-if="(editForm.seo_title_en||'').length > 60">Too long — may get truncated</template>
-                </p>
+                <div class="text-xs mt-0.5" :class="seoTitleColor(editForm.seo_title_en)">
+                  <template x-if="(editForm.seo_title_en||'').length === 0"><span>Ideal: 50–60 chars</span></template>
+                  <template x-if="(editForm.seo_title_en||'').length > 0 && (editForm.seo_title_en||'').length < 50"><span>Too short — aim for 50–60</span></template>
+                  <template x-if="(editForm.seo_title_en||'').length >= 50 && (editForm.seo_title_en||'').length <= 60"><span>Good length</span></template>
+                  <template x-if="(editForm.seo_title_en||'').length > 60"><span>Too long — may get truncated</span></template>
+                </div>
               </div>
               <div>
                 <div class="flex justify-between mb-1">
@@ -658,12 +656,12 @@
                     :class="seoBarClass((editForm.seo_desc_en||'').length, 160)"
                     :style="'width:' + Math.min(100,(editForm.seo_desc_en||'').length/160*100) + '%'"></div>
                 </div>
-                <p class="text-xs mt-0.5" :class="seoDescColor(editForm.seo_desc_en)">
-                  <template x-if="(editForm.seo_desc_en||'').length === 0">Ideal: 120–160 chars</template>
-                  <template x-if="(editForm.seo_desc_en||'').length > 0 && (editForm.seo_desc_en||'').length < 120">Too short — aim for 120–160</template>
-                  <template x-if="(editForm.seo_desc_en||'').length >= 120 && (editForm.seo_desc_en||'').length <= 160">Good length</template>
-                  <template x-if="(editForm.seo_desc_en||'').length > 160">Too long — may get truncated</template>
-                </p>
+                <div class="text-xs mt-0.5" :class="seoDescColor(editForm.seo_desc_en)">
+                  <template x-if="(editForm.seo_desc_en||'').length === 0"><span>Ideal: 120–160 chars</span></template>
+                  <template x-if="(editForm.seo_desc_en||'').length > 0 && (editForm.seo_desc_en||'').length < 120"><span>Too short — aim for 120–160</span></template>
+                  <template x-if="(editForm.seo_desc_en||'').length >= 120 && (editForm.seo_desc_en||'').length <= 160"><span>Good length</span></template>
+                  <template x-if="(editForm.seo_desc_en||'').length > 160"><span>Too long — may get truncated</span></template>
+                </div>
               </div>
             </div>
             <div class="flex flex-col gap-4">
@@ -681,12 +679,12 @@
                     :class="seoBarClass((editForm.seo_title_es||'').length, 60)"
                     :style="'width:' + Math.min(100,(editForm.seo_title_es||'').length/60*100) + '%'"></div>
                 </div>
-                <p class="text-xs mt-0.5" :class="seoTitleColor(editForm.seo_title_es)">
-                  <template x-if="(editForm.seo_title_es||'').length === 0">Ideal: 50–60 chars</template>
-                  <template x-if="(editForm.seo_title_es||'').length > 0 && (editForm.seo_title_es||'').length < 50">Too short — aim for 50–60</template>
-                  <template x-if="(editForm.seo_title_es||'').length >= 50 && (editForm.seo_title_es||'').length <= 60">Good length</template>
-                  <template x-if="(editForm.seo_title_es||'').length > 60">Too long — may get truncated</template>
-                </p>
+                <div class="text-xs mt-0.5" :class="seoTitleColor(editForm.seo_title_es)">
+                  <template x-if="(editForm.seo_title_es||'').length === 0"><span>Ideal: 50–60 chars</span></template>
+                  <template x-if="(editForm.seo_title_es||'').length > 0 && (editForm.seo_title_es||'').length < 50"><span>Too short — aim for 50–60</span></template>
+                  <template x-if="(editForm.seo_title_es||'').length >= 50 && (editForm.seo_title_es||'').length <= 60"><span>Good length</span></template>
+                  <template x-if="(editForm.seo_title_es||'').length > 60"><span>Too long — may get truncated</span></template>
+                </div>
               </div>
               <div>
                 <div class="flex justify-between mb-1">
@@ -701,12 +699,12 @@
                     :class="seoBarClass((editForm.seo_desc_es||'').length, 160)"
                     :style="'width:' + Math.min(100,(editForm.seo_desc_es||'').length/160*100) + '%'"></div>
                 </div>
-                <p class="text-xs mt-0.5" :class="seoDescColor(editForm.seo_desc_es)">
-                  <template x-if="(editForm.seo_desc_es||'').length === 0">Ideal: 120–160 chars</template>
-                  <template x-if="(editForm.seo_desc_es||'').length > 0 && (editForm.seo_desc_es||'').length < 120">Too short — aim for 120–160</template>
-                  <template x-if="(editForm.seo_desc_es||'').length >= 120 && (editForm.seo_desc_es||'').length <= 160">Good length</template>
-                  <template x-if="(editForm.seo_desc_es||'').length > 160">Too long — may get truncated</template>
-                </p>
+                <div class="text-xs mt-0.5" :class="seoDescColor(editForm.seo_desc_es)">
+                  <template x-if="(editForm.seo_desc_es||'').length === 0"><span>Ideal: 120–160 chars</span></template>
+                  <template x-if="(editForm.seo_desc_es||'').length > 0 && (editForm.seo_desc_es||'').length < 120"><span>Too short — aim for 120–160</span></template>
+                  <template x-if="(editForm.seo_desc_es||'').length >= 120 && (editForm.seo_desc_es||'').length <= 160"><span>Good length</span></template>
+                  <template x-if="(editForm.seo_desc_es||'').length > 160"><span>Too long — may get truncated</span></template>
+                </div>
               </div>
             </div>
           </div>
@@ -906,14 +904,16 @@
         <span x-text="saveStateText"></span>
       </span>
 
-      <select x-show="post" x-model="post.status" @change="scheduleAutosave()" class="status-select text-xs border border-[#E8E8E5] rounded-md px-2 py-1.5 bg-white cursor-pointer">
-        <option value="idea">Idea</option>
-        <option value="writing">Writing</option>
-        <option value="draft">Draft</option>
-        <option value="review">In Review</option>
-        <option value="approved">Approved</option>
-        <option value="published">Published</option>
-      </select>
+      <template x-if="post">
+        <select x-model="post.status" @change="scheduleAutosave()" class="status-select text-xs border border-[#E8E8E5] rounded-md px-2 py-1.5 bg-white cursor-pointer">
+          <option value="idea">Idea</option>
+          <option value="writing">Writing</option>
+          <option value="draft">Draft</option>
+          <option value="review">In Review</option>
+          <option value="approved">Approved</option>
+          <option value="published">Published</option>
+        </select>
+      </template>
 
       <button x-show="post" @click="savePost()" class="btn-secondary text-sm px-3 py-1.5">
         <i data-lucide="save" class="icon-md"></i>
@@ -939,7 +939,7 @@
       <!-- Title -->
       <div class="title-field">
         <input
-          :value="activeLang==='en' ? post.title_en : post.title_es"
+          :value="post ? (activeLang==='en' ? post.title_en : post.title_es) : ''"
           @input="setTitle($event.target.value)"
           type="text"
           placeholder="Post title..."
@@ -950,7 +950,7 @@
       <div class="key-points-field">
         <label class="field-label">Key Points</label>
         <ul class="mt-2 flex flex-col gap-1.5">
-          <template x-for="(point, idx) in post.key_points" :key="idx">
+          <template x-for="(point, idx) in (post ? post.key_points : [])" :key="idx">
             <li class="flex items-center gap-2 group">
               <span class="text-[#CECEC9] text-sm flex-shrink-0">•</span>
               <input
@@ -977,12 +977,14 @@
       <!-- Description -->
       <div class="description-field">
         <label class="field-label">Description</label>
-        <textarea
-          x-model="post.description"
-          @input="scheduleAutosave(); autoResizeTextarea($event)"
-          placeholder="Short description for this post..."
-          rows="2"
-          class="w-full mt-1 text-sm text-[#4A4A47] bg-transparent border border-[#E8E8E5] rounded-lg px-3 py-2.5 resize-none focus:outline-none focus:border-[#1A1A18] focus:ring-1 focus:ring-[#1A1A18] placeholder:text-[#CECEC9] leading-relaxed"></textarea>
+        <template x-if="post">
+          <textarea
+            x-model="post.description"
+            @input="scheduleAutosave(); autoResizeTextarea($event)"
+            placeholder="Short description for this post..."
+            rows="2"
+            class="w-full mt-1 text-sm text-[#4A4A47] bg-transparent border border-[#E8E8E5] rounded-lg px-3 py-2.5 resize-none focus:outline-none focus:border-[#1A1A18] focus:ring-1 focus:ring-[#1A1A18] placeholder:text-[#CECEC9] leading-relaxed"></textarea>
+        </template>
       </div>
 
       <!-- View mode + Stats -->
@@ -1077,7 +1079,7 @@
         </div>
         <div x-show="sidebarSections.tags" class="sidebar-section-body">
           <div class="chip-input flex flex-wrap gap-1.5 min-h-[32px]">
-            <template x-for="tag in post.tags" :key="tag">
+            <template x-for="tag in (post ? post.tags : [])" :key="tag">
               <span class="chip text-xs">
                 <span x-text="tag"></span>
                 <button @click="removeTag(tag)" class="chip-remove"><i data-lucide="x" class="icon-xs"></i></button>
@@ -1085,9 +1087,9 @@
             </template>
             <input x-model="tagInput" @keydown="onTagKeydown($event)" @blur="tagInput && addTag()"
               placeholder="Add tag..." class="text-xs bg-transparent outline-none flex-1 min-w-[80px] py-0.5 text-[#1A1A18] placeholder:text-[#CECEC9]"
-              :disabled="post.tags && post.tags.length >= 10">
+              :disabled="post && post.tags && post.tags.length >= 10">
           </div>
-          <p x-show="post.tags && post.tags.length >= 10" class="text-xs text-[#9B9B97] mt-1">Max 10 tags</p>
+          <p x-show="post && post.tags && post.tags.length >= 10" class="text-xs text-[#9B9B97] mt-1">Max 10 tags</p>
         </div>
       </div>
 
@@ -1098,17 +1100,19 @@
           <i data-lucide="chevron-down" class="icon-sm transition-transform" :class="sidebarSections.image ? 'rotate-0' : '-rotate-90'"></i>
         </div>
         <div x-show="sidebarSections.image" class="sidebar-section-body">
-          <div x-show="post.og_image" class="mb-3 rounded-lg overflow-hidden border border-[#E8E8E5] aspect-video bg-[#F4F4F1]">
-            <img :src="post.og_image" class="w-full h-full object-cover" alt="">
+          <div x-show="post && post.og_image" class="mb-3 rounded-lg overflow-hidden border border-[#E8E8E5] aspect-video bg-[#F4F4F1]">
+            <img :src="post && post.og_image" class="w-full h-full object-cover" alt="">
           </div>
-          <div x-show="!post.og_image" class="mb-3 rounded-lg border-2 border-dashed border-[#E8E8E5] aspect-video flex items-center justify-center bg-[#F4F4F1]">
+          <div x-show="!post || !post.og_image" class="mb-3 rounded-lg border-2 border-dashed border-[#E8E8E5] aspect-video flex items-center justify-center bg-[#F4F4F1]">
             <div class="text-center">
               <i data-lucide="image-plus" class="icon-lg text-[#CECEC9] mx-auto mb-1"></i>
               <p class="text-xs text-[#CECEC9]">No image yet</p>
             </div>
           </div>
-          <input x-model="post.og_image" @input="scheduleAutosave()" type="text" placeholder="/images/post.jpg"
-            class="w-full text-xs border border-[#E8E8E5] rounded-lg px-2.5 py-2 focus:outline-none focus:border-[#1A1A18] text-[#4A4A47] mb-2 placeholder:text-[#CECEC9]">
+          <template x-if="post">
+            <input x-model="post.og_image" @input="scheduleAutosave()" type="text" placeholder="/images/post.jpg"
+              class="w-full text-xs border border-[#E8E8E5] rounded-lg px-2.5 py-2 focus:outline-none focus:border-[#1A1A18] text-[#4A4A47] mb-2 placeholder:text-[#CECEC9]">
+          </template>
           <div class="flex gap-1.5">
             <label class="flex-1 cursor-pointer">
               <span class="btn-secondary text-xs py-1.5 px-2 w-full flex items-center justify-center gap-1">
@@ -1142,7 +1146,7 @@
               <label class="text-xs font-medium text-[#4A4A47]">Title</label>
               <span class="text-xs font-mono" :class="seoTitleLen > 60 ? 'text-[#EF4444]' : seoTitleLen >= 50 ? 'text-[#10B981]' : 'text-[#9B9B97]'" x-text="seoTitleLen + '/60'"></span>
             </div>
-            <input :value="activeLang==='en' ? post.seo_title_en : post.seo_title_es" @input="setSeoTitle($event.target.value)" type="text" class="seo-input w-full">
+            <input :value="post ? (activeLang==='en' ? post.seo_title_en : post.seo_title_es) : ''" @input="setSeoTitle($event.target.value)" type="text" class="seo-input w-full">
             <div class="seo-bar mt-1.5">
               <div class="seo-bar-fill" :style="`width:${Math.min(100, seoTitleLen/60*100)}%`" :class="seoTitleLen > 60 ? 'bg-[#EF4444]' : seoTitleLen >= 50 ? 'bg-[#10B981]' : 'bg-[#F59E0B]'" ></div>
             </div>
@@ -1152,16 +1156,16 @@
               <label class="text-xs font-medium text-[#4A4A47]">Description</label>
               <span class="text-xs font-mono" :class="seoDescLen > 160 ? 'text-[#EF4444]' : seoDescLen >= 120 ? 'text-[#10B981]' : 'text-[#9B9B97]'" x-text="seoDescLen + '/160'"></span>
             </div>
-            <textarea :value="activeLang==='en' ? post.seo_desc_en : post.seo_desc_es" @input="setSeoDesc($event.target.value)" rows="3" class="seo-input w-full resize-none"></textarea>
+            <textarea :value="post ? (activeLang==='en' ? post.seo_desc_en : post.seo_desc_es) : ''" @input="setSeoDesc($event.target.value)" rows="3" class="seo-input w-full resize-none"></textarea>
             <div class="seo-bar mt-1.5">
               <div class="seo-bar-fill" :style="`width:${Math.min(100, seoDescLen/160*100)}%`" :class="seoDescLen > 160 ? 'bg-[#EF4444]' : seoDescLen >= 120 ? 'bg-[#10B981]' : 'bg-[#F59E0B]'" ></div>
             </div>
           </div>
           <div class="google-preview rounded-lg border border-[#E8E8E5] p-3 bg-[#FAFAF9]">
             <p class="text-xs text-[#9B9B97] mb-2 font-medium uppercase tracking-wide">Google Preview</p>
-            <div class="text-xs text-[#1558D6] font-medium leading-5 truncate" x-text="(activeLang==='en' ? post.seo_title_en : post.seo_title_es) || post.title_en || 'Post title'"></div>
-            <div class="text-xs text-[#006621] mt-0.5 truncate">aenrione.xyz › blog › <span x-text="post.slug"></span></div>
-            <div class="text-xs text-[#545454] mt-1 leading-4 line-clamp-2" x-text="(activeLang==='en' ? post.seo_desc_en : post.seo_desc_es) || post.description || 'Meta description will appear here...'" ></div>
+            <div class="text-xs text-[#1558D6] font-medium leading-5 truncate" x-text="post ? ((activeLang==='en' ? post.seo_title_en : post.seo_title_es) || post.title_en || 'Post title') : 'Post title'"></div>
+            <div class="text-xs text-[#006621] mt-0.5 truncate">aenrione.xyz › blog › <span x-text="post ? post.slug : ''"></span></div>
+            <div class="text-xs text-[#545454] mt-1 leading-4 line-clamp-2" x-text="post ? ((activeLang==='en' ? post.seo_desc_en : post.seo_desc_es) || post.description || 'Meta description will appear here...') : 'Meta description will appear here...'" ></div>
           </div>
         </div>
       </div>
