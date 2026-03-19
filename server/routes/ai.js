@@ -73,8 +73,9 @@ If you update the content, wrap it in <updated_content>...</updated_content>.`;
 // POST /api/inline-ai
 router.post('/inline-ai', async (req, res) => {
   try {
-    const { text, action, slug, lang } = req.body;
+    const { text, action, slug, lang, instructions } = req.body;
     if (!text || !action) return res.status(400).json({ error: 'text and action required' });
+    const customInstructions = typeof instructions === 'string' ? instructions.trim() : '';
 
     const actionPrompts = {
       improve:   `Improve this paragraph, preserving the author's technical and personal voice. Return ONLY the improved text, no explanations, no intro:\n\n${text}`,
@@ -87,11 +88,14 @@ router.post('/inline-ai', async (req, res) => {
     if (!actionPrompt) return res.status(400).json({ error: 'Invalid action. Use: improve|shorter|translate|continue' });
 
     let fullMessage = actionPrompt;
+    if (customInstructions) {
+      fullMessage += `\n\nAdditional instructions: ${customInstructions}\n\nFollow the additional instructions when rewriting, but still return ONLY the requested text.`;
+    }
     if (slug) {
       const draft = db.getOne(slug);
       if (draft) {
         const postTitle = lang === 'es' ? (draft.title_es || draft.title_en) : draft.title_en;
-        fullMessage = `[Context: blog post titled "${postTitle}". Tone: ${draft.tone || 'technical'}, personal, direct.]\n\n${actionPrompt}`;
+        fullMessage = `[Context: blog post titled "${postTitle}". Tone: ${draft.tone || 'technical'}, personal, direct.]\n\n${fullMessage}`;
       }
     }
 

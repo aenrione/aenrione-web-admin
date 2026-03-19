@@ -77,7 +77,7 @@ export function dashboard() {
     inlineAI: {
       visible: false, x: 0, y: 0,
       selectedText: '', selStart: 0, selEnd: 0,
-      lang: 'en', loading: false, proposal: null, error: null,
+      lang: 'en', loading: false, proposal: null, error: null, instructions: '',
     },
 
     // Publish to GitHub
@@ -490,6 +490,7 @@ export function dashboard() {
         this.inlineAI.lang = lang;
         this.inlineAI.proposal = null;
         this.inlineAI.error = null;
+        this.inlineAI.instructions = '';
         this.inlineAI.visible = true;
         this.inlineAI.x = Math.max(10, Math.min(e.clientX - 20, window.innerWidth - 340));
         this.inlineAI.y = Math.max(10, e.clientY - 100);
@@ -509,6 +510,7 @@ export function dashboard() {
           action,
           slug: this.editing?.slug,
           lang: this.inlineAI.lang,
+          instructions: this.inlineAI.instructions.trim() || undefined,
         });
         if (data.error) throw new Error(data.error);
         this.inlineAI.proposal = data.text || '';
@@ -527,6 +529,7 @@ export function dashboard() {
       this.editForm[key] = content.substring(0, selStart) + this.inlineAI.proposal + content.substring(selEnd);
       this.inlineAI.visible = false;
       this.inlineAI.proposal = null;
+      this.inlineAI.instructions = '';
       this.scheduleAutosave();
       this.updatePreview(this.inlineAI.lang);
     },
@@ -535,6 +538,7 @@ export function dashboard() {
       this.inlineAI.visible = false;
       this.inlineAI.proposal = null;
       this.inlineAI.error = null;
+      this.inlineAI.instructions = '';
     },
 
     // ── Approve / Reject ──

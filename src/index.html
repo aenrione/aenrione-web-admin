@@ -843,6 +843,8 @@
     :style="`position:fixed;left:${inlineAI.x}px;top:${inlineAI.y}px;z-index:60`"
     data-inline-ai
     class="bg-white border border-gray-200 rounded-xl shadow-xl p-3 w-80">
+    <label class="block text-[11px] font-medium text-gray-500 mb-1">Optional direction</label>
+    <textarea x-model="inlineAI.instructions" :disabled="inlineAI.loading" rows="2" placeholder="e.g. make it more persuasive and keep the CTO tone" class="w-full mb-2 text-xs border border-gray-200 rounded-lg px-2 py-1.5 text-gray-700 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:opacity-50 resize-none"></textarea>
     <div class="flex gap-1.5 mb-2">
       <button @click="runInlineAI('improve')" :disabled="inlineAI.loading" class="flex-1 text-xs py-1 px-2 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 disabled:opacity-50 font-medium transition-colors">Improve</button>
       <button @click="runInlineAI('shorter')" :disabled="inlineAI.loading" class="flex-1 text-xs py-1 px-2 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 disabled:opacity-50 font-medium transition-colors">Shorter</button>
@@ -1272,6 +1274,8 @@
 
   <!-- Inline AI toolbar -->
   <div x-show="inlineAI.visible" x-cloak :style="`position:fixed;left:${inlineAI.x}px;top:${inlineAI.y}px;z-index:60`" data-inline-ai class="bg-white border border-gray-200 rounded-xl shadow-xl p-3 w-80">
+    <label class="block text-[11px] font-medium text-gray-500 mb-1">Optional direction</label>
+    <textarea x-model="inlineAI.instructions" :disabled="inlineAI.loading" rows="2" placeholder="e.g. make it more persuasive and keep the CTO tone" class="w-full mb-2 text-xs border border-gray-200 rounded-lg px-2 py-1.5 text-gray-700 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:opacity-50 resize-none"></textarea>
     <div class="flex gap-1.5 mb-2">
       <button @click="runInlineAI('improve')" :disabled="inlineAI.loading" class="flex-1 text-xs py-1 px-2 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 disabled:opacity-50 font-medium transition-colors">Improve</button>
       <button @click="runInlineAI('shorter')" :disabled="inlineAI.loading" class="flex-1 text-xs py-1 px-2 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 disabled:opacity-50 font-medium transition-colors">Shorter</button>

@@ -62,7 +62,7 @@ export function postEditor() {
     inlineAI: {
       visible: false, x: 0, y: 0,
       selectedText: '', selStart: 0, selEnd: 0,
-      lang: 'en', loading: false, proposal: null, error: null,
+      lang: 'en', loading: false, proposal: null, error: null, instructions: '',
     },
 
     // ── Publish ──
@@ -682,6 +682,7 @@ export function postEditor() {
         this.inlineAI.lang = this.activeLang;
         this.inlineAI.proposal = null;
         this.inlineAI.error = null;
+        this.inlineAI.instructions = '';
         this.inlineAI.visible = true;
         this.inlineAI.x = Math.max(10, Math.min(e.clientX - 20, window.innerWidth - 340));
         this.inlineAI.y = Math.max(10, e.clientY - 100);
@@ -701,6 +702,7 @@ export function postEditor() {
           action,
           slug: this.post?.slug,
           lang: this.inlineAI.lang,
+          instructions: this.inlineAI.instructions.trim() || undefined,
         });
         if (data.error) throw new Error(data.error);
         this.inlineAI.proposal = data.text || '';
@@ -719,6 +721,7 @@ export function postEditor() {
       this.post[key] = content.substring(0, selStart) + this.inlineAI.proposal + content.substring(selEnd);
       this.inlineAI.visible = false;
       this.inlineAI.proposal = null;
+      this.inlineAI.instructions = '';
       this.updatePreview();
       this.scheduleAutosave();
     },
@@ -727,6 +730,7 @@ export function postEditor() {
       this.inlineAI.visible = false;
       this.inlineAI.proposal = null;
       this.inlineAI.error = null;
+      this.inlineAI.instructions = '';
     },
 
     // ─────────────────────────────────────────────────────────────────────────
